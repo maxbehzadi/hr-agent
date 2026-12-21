@@ -1,0 +1,9 @@
+Candidate: Alex Morgan
+
+Professional Experience:
+- 4 years of Python development
+- 2 years of FastAPI experience
+- Experience with PostgreSQL
+- Developed REST APIs
+- Basic Docker knowledge
+- Experience with Pytest

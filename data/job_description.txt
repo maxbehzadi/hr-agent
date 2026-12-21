@@ -1,0 +1,9 @@
+Position: Python Developer
+
+Requirements:
+- At least 3 years of Python experience
+- Experience with FastAPI
+- Knowledge of PostgreSQL
+- Experience with REST APIs
+- Basic knowledge of Docker
+- Experience with unit testing
