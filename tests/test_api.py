@@ -800,3 +800,24 @@ def test_normalize_weights_endpoint_and_analyze_normalization(tmp_path) -> None:
     reqs = analyzed.json()["requirements"]
     assert [r["proposed_weight"] for r in reqs] == [60.0, 40.0]
 
+
+def test_safe_error_categories_extracts_allowlisted_evaluation_categories() -> None:
+    from api.app import _safe_error_categories
+
+    msg = (
+        "Invalid model output after two retries: missing required fields "
+        "SECRET-CANDIDATE-ANSWER"
+    )
+    extracted = _safe_error_categories(msg)
+    assert "Invalid model output after two retries" in extracted
+    assert "missing required fields" in extracted
+    assert "SECRET-CANDIDATE-ANSWER" not in extracted
+
+    validator_msg = "Invalid model output after two retries: Evaluate each answered question exactly once"
+    extracted_validator = _safe_error_categories(validator_msg)
+    assert "Evaluate each answered question exactly once" in extracted_validator
+
+    unknown = _safe_error_categories("Sensitive raw payload leaked here")
+    assert unknown == "unspecified validation/provider failure"
+    assert "Sensitive raw payload" not in unknown
+

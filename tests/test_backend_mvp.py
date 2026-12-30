@@ -277,3 +277,144 @@ def test_invalid_role_task_output_never_prepares_an_interview(tmp_path):
     assert client.generate.call_count == 3
     assert not backend.interviews.sessions
     assert not backend.interviews.by_candidate
+
+
+def test_generate_validated_gives_safe_missing_field_retry_hint():
+    from src.backend import generate_validated
+    from src.interview import Evaluations
+
+    client = Mock()
+    secret_answer = 'SECRET-CANDIDATE-ANSWER-DO-NOT-LEAK'
+    client.generate.side_effect = [
+        json.dumps({'answers': [{'question_id': 'q1', 'score': 2, 'justification': secret_answer}]}),
+        json.dumps({'answers': [{
+            'question_id': 'q1',
+            'score': 2,
+            'justification': 'Partial answer.',
+            'strengths': ['Mentioned basics'],
+            'missing_elements': ['Lacked edge cases'],
+        }]}),
+    ]
+
+    result = generate_validated(client, 'Evaluate.', {'transcript': [{'question_id': 'q1', 'answer': secret_answer}]}, Evaluations)
+    assert len(result.answers) == 1
+    retry_task = client.generate.call_args_list[1].args[1]
+    assert 'missing required fields: strengths, missing_elements' in retry_task
+    assert secret_answer not in retry_task
+
+    failing_client = Mock()
+    failing_client.generate.return_value = json.dumps({
+        'answers': [{'question_id': 'q1', 'score': 2, 'justification': secret_answer}]
+    })
+    with pytest.raises(ModelOutputError) as exc_info:
+        generate_validated(failing_client, 'Evaluate.', {'transcript': []}, Evaluations)
+    assert 'Invalid model output after two retries: missing required fields' in str(exc_info.value)
+    assert secret_answer not in str(exc_info.value)
+
+
+def test_evaluate_preserves_transcript_order_with_skipped_questions(tmp_path):
+    from src.interview import Session, InterviewService
+    from src.schemas import InterviewQuestion
+
+    p = approved()
+    candidate = score_weighted_resume(p, evidence(p, ['matched', 'matched']), candidate_name='Synthetic')
+    questions = [InterviewQuestion(text=f'Question {i}') for i in range(5)]
+    transcript = [
+        {'question_id': q.question_id, 'question': q.text, 'answer': 'Detailed answer' if i == 1 else None, 'skipped': i != 1}
+        for i, q in enumerate(questions)
+    ]
+    client = Mock()
+    client.generate.return_value = json.dumps({'answers': [{
+        'question_id': questions[1].question_id,
+        'score': 3,
+        'justification': 'Practical and clear.',
+        'strengths': ['Clear structure'],
+        'missing_elements': [],
+    }]})
+    service = InterviewService(client, tmp_path, lambda: 0)
+    session = Session('ordered-session', candidate, p, questions, ['task'] * 5,
+                      status='interview_completed', transcript=transcript)
+    service.sessions[session.session_id] = session
+    service.by_candidate[candidate.candidate_id] = session.session_id
+
+    report = service.evaluate(session.session_id)
+    assert [ev.question_id for ev in report.answer_evaluations] == [q.question_id for q in questions]
+    assert [ev.score for ev in report.answer_evaluations] == [0, 3, 0, 0, 0]
+    assert report.interview_score == 15.0
+    sent_payload = json.loads(client.generate.call_args.args[0]['job_description'])
+    assert [entry['question_id'] for entry in sent_payload['transcript']] == [questions[1].question_id]
+
+
+def test_evaluate_falls_back_to_single_answer_evaluation_on_batch_json_error(tmp_path):
+    from src.interview import Session, InterviewService
+    from src.schemas import InterviewQuestion
+
+    p = approved()
+    candidate = score_weighted_resume(p, evidence(p, ['matched', 'matched']), candidate_name='Synthetic')
+    questions = [InterviewQuestion(text=f'Question {i}') for i in range(5)]
+    transcript = [
+        {'question_id': q.question_id, 'question': q.text, 'answer': f'Answer {i}' if i < 2 else None, 'skipped': i >= 2}
+        for i, q in enumerate(questions)
+    ]
+    client = Mock()
+    client.generate.side_effect = [
+        '{"answers":[{"question_id":"bad"',
+        '{"answers":[{"question_id":"bad"',
+        json.dumps({
+            'question_id': questions[0].question_id,
+            'score': 2,
+            'justification': 'Basic approach.',
+            'strengths': ['Structure'],
+            'missing_elements': ['Edge cases'],
+        }),
+        json.dumps({
+            'question_id': questions[1].question_id,
+            'score': 3,
+            'justification': 'Solid answer.',
+            'strengths': ['Trade-offs'],
+            'missing_elements': [],
+        }),
+    ]
+    service = InterviewService(client, tmp_path, lambda: 0)
+    session = Session('fallback-session', candidate, p, questions, ['task'] * 5,
+                      status='interview_completed', transcript=transcript)
+    service.sessions[session.session_id] = session
+    service.by_candidate[candidate.candidate_id] = session.session_id
+
+    report = service.evaluate(session.session_id)
+    assert client.generate.call_count == 4
+    assert [ev.question_id for ev in report.answer_evaluations] == [q.question_id for q in questions]
+    assert [ev.score for ev in report.answer_evaluations] == [2, 3, 0, 0, 0]
+    assert report.interview_score == 25.0
+
+
+def test_evaluate_single_answer_fallback_rejects_mismatched_question_id(tmp_path):
+    from src.interview import Session, InterviewService
+    from src.schemas import InterviewQuestion
+
+    p = approved()
+    candidate = score_weighted_resume(p, evidence(p, ['matched', 'matched']), candidate_name='Synthetic')
+    questions = [InterviewQuestion(text=f'Question {i}') for i in range(5)]
+    transcript = [
+        {'question_id': q.question_id, 'question': q.text, 'answer': f'Answer {i}' if i < 2 else None, 'skipped': i >= 2}
+        for i, q in enumerate(questions)
+    ]
+    client = Mock()
+    wrong_single = json.dumps({
+        'question_id': 'wrong-id',
+        'score': 4,
+        'justification': 'Mismatch.',
+        'strengths': [],
+        'missing_elements': [],
+    })
+    client.generate.side_effect = ['{bad json', '{bad json', wrong_single, wrong_single]
+    service = InterviewService(client, tmp_path, lambda: 0)
+    session = Session('mismatch-session', candidate, p, questions, ['task'] * 5,
+                      status='interview_completed', transcript=transcript)
+    service.sessions[session.session_id] = session
+    service.by_candidate[candidate.candidate_id] = session.session_id
+
+    with pytest.raises(ModelOutputError, match='Answer evaluation must match the supplied question_id'):
+        service.evaluate(session.session_id)
+    assert session.status == 'interview_completed'
+    assert session.evaluations == []

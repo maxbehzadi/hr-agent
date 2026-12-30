@@ -50,6 +50,15 @@ _SAFE_ERROR_CATEGORIES = (
     "instruction-like source text",
     "skill_name is empty after normalization",
     "Invalid model output after two retries",
+    "Invalid model output after retries",
+    "json_invalid",
+    "missing required fields",
+    "invalid field types or bounds",
+    "Evaluate each answered question exactly once",
+    "Answer evaluation must match the supplied question_id",
+    "Unsupported resume evidence",
+    "Positive assessment needs source evidence",
+    "Five distinct nonempty items required",
 )
 
 
