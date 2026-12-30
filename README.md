@@ -181,10 +181,10 @@ cd web && npm install
 ```bash
 # Real backend mode (uses src.backend.Backend and existing .env credentials;
 # never silently falls back to mock mode on errors)
-.venv/bin/python -m uvicorn api.app:app --reload --port 8000
+.venv/bin/python -m uvicorn api.app:app --reload --host 127.0.0.1 --port 8000 --no-access-log
 
 # Explicit mock development mode (deterministic mock adapter, no LLM calls)
-HR_AGENT_MOCK_MODE=true .venv/bin/python -m uvicorn api.app:app --reload --port 8000
+HR_AGENT_MOCK_MODE=true .venv/bin/python -m uvicorn api.app:app --reload --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 CORS is restricted to local development origins by default
@@ -202,15 +202,61 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 npm run dev
 
 Never place model API keys in `NEXT_PUBLIC_*` variables.
 
-### 4. Tests
+### 4. Tests and live evaluations
 
 ```bash
-# FastAPI integration layer tests
-.venv/bin/python -m pytest tests/test_api.py -v
+# Full backend, API, and security test suite
+.venv/bin/python -m pytest -v
 
-# Frontend lint, typecheck, unit tests, and build
+# Frontend lint, typecheck, unit tests, and production build
 cd web && npm run lint && npm run typecheck && npm test && npm run build
 
-# Browser end-to-end smoke test (explicit mock mode only; uses local Chrome)
+# Browser end-to-end smoke test (explicit mock mode; uses local Chrome)
 cd web && npm run test:e2e
+
+# Real browser end-to-end test against live LM Studio (slow; HR_AGENT_MOCK_MODE=false)
+cd web && npm run test:e2e:live
+
+# Live synthetic model evaluations (requires reachable LM Studio endpoint)
+.venv/bin/python -m evals.run_backend_evals
+.venv/bin/python -m evals.run_job_analysis_evals
 ```
+
+### 5. Known limitations
+
+- **Local 2B model variance:** Structured output validity is enforced with bounded
+  retries (at most 2 regenerations). With smaller local models such as
+  `gemma-4-e2b-it`, intermittent `502 model_output_error` responses can occur.
+  Failed evaluations preserve the completed transcript and expose a UI retry
+  button rather than fabricating zero scores or candidate rejections.
+- **Single-process MVP state:** Interview sessions and candidate registries live
+  in memory for the process lifetime and are serialized behind a thread lock.
+  Job profiles, shared role tasks, completed transcripts, and reports persist as
+  JSON files. Restart recovery for active sessions and multi-worker deployments
+  are outside this educational MVP.
+- **Browser workflow state:** Memory-only by default (a hard reload resets the
+  active UI workspace); navigate using the in-app sidebar/links during a session.
+- **No authentication or OCR:** Designed for local educational simulations with
+  synthetic data and text-based PDFs (max 10 MB). Do not deploy publicly or use
+  for real hiring decisions.
+
+## Security and privacy before release
+
+Read [SECURITY.md](SECURITY.md) and [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
+Use synthetic examples only. This local MVP has no authentication or tenant
+isolation and must not be exposed as a public recruitment service. Keep both
+servers on localhost. Model output is not printed, HTTP errors are generic,
+and the browser uses memory-only workflow state by default (hard refresh resets
+that UI workspace). Full sessionStorage persistence is an explicit synthetic-demo
+opt-in, documented in SECURITY.md.
+
+For the validated Python 3.14 environment, `pip install -r requirements.lock`
+uses pinned application/test versions. The lock was resolved on macOS; other
+platforms may need to resolve platform-specific optional packages from
+requirements.txt and rerun pip-audit. Use `npm ci` in web/ for the JavaScript
+lockfile. Do not use forced major upgrades merely to silence audit counts.
+Cloud model endpoints require `HR_AGENT_ALLOW_EXTERNAL_PROVIDER=true` as explicit
+transmission authorization; the existing local/LAN LM Studio configuration is
+preserved. Never place provider keys in NEXT_PUBLIC_* variables.
+
+The repository owner must choose a license; no license was selected by the audit.

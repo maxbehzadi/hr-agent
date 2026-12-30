@@ -1,4 +1,5 @@
-(.venv) Max@Max hr-agent % python main.py
+[Privacy note: terminal identity redacted; model output retained.]
+[local shell] $ python main.py
 # Candidate Assessment Report: Python Developer Position (Alex Morgan)
 
 ## 1. Job Requirements vs Resume Evidence Analysis
@@ -157,4 +158,4 @@ The following table maps each job requirement against the candidate's resume, cl
 | At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
 | At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
 
-(.venv) Max@Max hr-agent % 
+[local shell] $ 

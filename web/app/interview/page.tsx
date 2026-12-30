@@ -72,7 +72,7 @@ function InterviewWorkspace() {
   const applyAuthoritativeState = useCallback(
     (next: InterviewState) => {
       setState(next);
-      setRemainingSeconds(next.remaining_seconds);
+      setRemainingSeconds(next.status === "interview_ready" ? 300 : next.remaining_seconds);
       if (next.status === "interview_in_progress") {
         deadlineMsRef.current = Date.now() + next.remaining_seconds * 1000;
       } else {
@@ -222,8 +222,12 @@ function InterviewWorkspace() {
       setAnswer("");
       applyAuthoritativeState(next);
     } catch (err) {
-      if (err instanceof ApiError && err.code === "interview_expired") {
-        setError("Interview time has expired. Loading completed status…");
+      if (err instanceof ApiError && (err.code === "interview_expired" || err.code === "invalid_state")) {
+        setError(
+          err.code === "interview_expired"
+            ? "Interview time has expired. Loading completed status…"
+            : `${err.message} Refreshing session status…`,
+        );
         await syncState(sessionId);
       } else {
         setError(
@@ -252,8 +256,12 @@ function InterviewWorkspace() {
       setAnswer("");
       applyAuthoritativeState(next);
     } catch (err) {
-      if (err instanceof ApiError && err.code === "interview_expired") {
-        setError("Interview time has expired. Loading completed status…");
+      if (err instanceof ApiError && (err.code === "interview_expired" || err.code === "invalid_state")) {
+        setError(
+          err.code === "interview_expired"
+            ? "Interview time has expired. Loading completed status…"
+            : `${err.message} Refreshing session status…`,
+        );
         await syncState(sessionId);
       } else {
         setError(

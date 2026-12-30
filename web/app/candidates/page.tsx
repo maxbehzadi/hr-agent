@@ -362,7 +362,7 @@ export default function CandidatesPage() {
 
             <Button type="submit" disabled={!isJobApproved || submitting} className="w-full">
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />}
-              {submitting ? "Assessing resume…" : "Assess resume"}
+              {submitting ? "Assessing resume (LLM may take a moment)…" : "Assess resume"}
             </Button>
           </form>
 
@@ -486,7 +486,7 @@ export default function CandidatesPage() {
                     <div className="flex flex-wrap items-center gap-3">
                       {isPreparing && (
                         <span className="inline-flex items-center gap-1.5 text-xs subtle">
-                          <Loader2 size={13} className="animate-spin" /> Preparing interview…
+                          <Loader2 size={13} className="animate-spin" /> Preparing interview (LLM may take a moment)…
                         </span>
                       )}
                       {assessment.status === "interview_eligible" && !record.sessionId && !isPreparing && (

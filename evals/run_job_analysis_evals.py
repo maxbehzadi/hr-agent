@@ -243,7 +243,7 @@ def main():
         "results": results,
         "summary": summary,
     }
-    report_dir = Path("evals/reports")
+    report_dir = Path("evals/private")
     report_dir.mkdir(parents=True, exist_ok=True)
     report_path = report_dir / f"job-analysis-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

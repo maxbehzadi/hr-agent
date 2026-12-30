@@ -102,6 +102,7 @@ export const api = {
     payload: {
       reviewed_weights: Record<string, number>;
       reviewed_priorities: Record<string, RequirementPriority>;
+      requirements?: JobProfile["requirements"];
     },
   ): Promise<JobProfile> {
     return requestJson<JobProfile>(`/api/jobs/${encodeURIComponent(jobId)}/approve`, {

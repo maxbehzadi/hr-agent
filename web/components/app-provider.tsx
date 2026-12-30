@@ -47,6 +47,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 function loadPersisted(): PersistedState {
   if (typeof window === "undefined") return emptyState;
   try {
+    // Persistence is opt-in for explicitly synthetic examples only.
+    if (process.env.NEXT_PUBLIC_PERSIST_SYNTHETIC_STATE !== "true") {
+      window.sessionStorage.removeItem(SESSION_KEY);
+      return emptyState;
+    }
     const raw = window.sessionStorage.getItem(SESSION_KEY);
     if (!raw) return emptyState;
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
@@ -86,7 +91,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready || typeof window === "undefined") return;
     try {
-      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(state));
+      if (process.env.NEXT_PUBLIC_PERSIST_SYNTHETIC_STATE === "true") {
+        window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(state));
+      } else {
+        window.sessionStorage.removeItem(SESSION_KEY);
+      }
     } catch {
       // Ignore storage quota errors in restricted browsing modes
     }

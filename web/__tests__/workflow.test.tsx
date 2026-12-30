@@ -215,9 +215,16 @@ describe("JobDescriptionPage", () => {
     expect(screen.getByTestId("total-weight")).toHaveTextContent("90");
     expect(approveBtn).toBeDisabled();
 
-    // Restore weight to 60 and approve
+    // Restore weight to 60, add a missing requirement, remove it, and approve
     await user.clear(pythonWeight);
     await user.type(pythonWeight, "60");
+    await user.type(screen.getByLabelText(/new skill name/i), "Docker");
+    await user.type(screen.getByLabelText(/new supporting evidence/i), "Docker containers");
+    await user.click(screen.getByRole("button", { name: /^add$/i }));
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("110");
+    expect(approveBtn).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /remove docker/i }));
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("100");
     expect(approveBtn).toBeEnabled();
     await user.click(approveBtn);
 
@@ -310,7 +317,7 @@ describe("InterviewPage", () => {
       current_question: null,
       question_number: null,
       total_questions: 5,
-      remaining_seconds: 300,
+      remaining_seconds: 0, // matches real src/interview.py standby return value
       deadline_at: null,
     };
     const q1State: InterviewState = {
@@ -406,4 +413,24 @@ describe("ResultsPage", () => {
     expect(await screen.findByRole("rowheader", { name: /alex morgan/i })).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: /casey patel/i })).toBeInTheDocument();
   });
+});
+
+it("renders untrusted feedback as text rather than executable HTML", async () => {
+  const user = userEvent.setup();
+  vi.mocked(api.analyzeJob).mockRejectedValue(new ApiError(400, "invalid_input", '<img src=x onerror="window.__xss=1">'));
+  const {container} = render(<AppProvider><JobDescriptionPage /></AppProvider>);
+  await user.type(screen.getByLabelText(/job description text/i), "Synthetic Python role");
+  await user.click(screen.getByRole("button", {name: /analyze job description/i}));
+  await screen.findByText('<img src=x onerror="window.__xss=1">');
+  expect(container.querySelector('img[onerror]')).toBeNull();
+});
+
+it("clears private persisted workflow content by default", async () => {
+  process.env.NEXT_PUBLIC_PERSIST_SYNTHETIC_STATE = "false";
+  seedSession({jobProfile: approvedJob, jobSourceText: "PRIVATE-DOCUMENT"});
+  const view = render(<AppProvider><JobDescriptionPage /></AppProvider>);
+  await waitFor(() => expect(window.sessionStorage.getItem("hr-interview-agent-workflow-v2")).toBeNull());
+  expect(screen.queryByText("PRIVATE-DOCUMENT")).toBeNull();
+  view.unmount();
+  process.env.NEXT_PUBLIC_PERSIST_SYNTHETIC_STATE = "true";
 });

@@ -1,5 +1,7 @@
 import json
 import os
+import ipaddress
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -22,6 +24,17 @@ class OpenAIClient:
         if not model or not model.strip():
             raise ValueError("OPENAI_MODEL (or GEMINI_MODEL) is missing")
 
+        parsed_url = urlparse(base_url)
+        if parsed_url.scheme not in {'http', 'https'} or not parsed_url.hostname or parsed_url.username or parsed_url.password or parsed_url.query or parsed_url.fragment:
+            raise ValueError('Invalid model endpoint configuration')
+        local = parsed_url.hostname == 'localhost'
+        try:
+            address = ipaddress.ip_address(parsed_url.hostname)
+            local = (address.is_private or address.is_loopback) and not (address.is_link_local or address.is_unspecified or address.is_multicast)
+        except ValueError:
+            pass
+        if not local and os.getenv('HR_AGENT_ALLOW_EXTERNAL_PROVIDER') != 'true':
+            raise ValueError('External provider requires explicit HR_AGENT_ALLOW_EXTERNAL_PROVIDER=true authorization')
         self.model = model.strip()
 
         self.client = OpenAI(
@@ -42,6 +55,8 @@ class OpenAIClient:
             "resume": context["resume"],
         }
 
+        if len(instructions) + len(json.dumps(payload)) > 48_000:
+            raise ValueError("Model input exceeds the processing limit")
         stream = self.client.responses.create(
             model=self.model,
             instructions=instructions,
@@ -57,7 +72,6 @@ class OpenAIClient:
         with stream:
             for event in stream:
                 if event.type == "response.output_text.delta":
-                    print(event.delta, end="", flush=True)
                     result += event.delta
 
                 elif event.type == "response.completed":

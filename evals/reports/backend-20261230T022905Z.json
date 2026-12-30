@@ -1,0 +1,428 @@
+{
+  "created_at": "20261230T022905Z",
+  "status": "PASS",
+  "results": [
+    {
+      "feature": "job analysis from PDF",
+      "status": "PASS",
+      "output": {
+        "job_id": "e282fff6-d21a-406b-b5ed-ae14140e1404",
+        "version": 1,
+        "job_title": "Python Developer",
+        "requirements": [
+          {
+            "requirement_id": "a5e402d3-5fc0-49fd-819f-87a8e91f4389",
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Python is required."
+          }
+        ],
+        "approval_status": "draft",
+        "created_at": "2026-12-30T02:29:19.552808Z",
+        "approved_at": null
+      },
+      "raw_model_text": "{\"job_title\": \"Python Developer\", \"requirements\": [{\"original_text\": \"Python is required.\", \"skill_name\": \"Python\", \"required_experience_years\": null, \"priority\": \"mandatory\", \"proposed_weight\": 1, \"supporting_evidence\": \"Python is required.\"}]}"
+    },
+    {
+      "feature": "explicit synthetic reviewer approval",
+      "status": "PASS",
+      "output": {
+        "job_id": "e282fff6-d21a-406b-b5ed-ae14140e1404",
+        "version": 1,
+        "job_title": "Python Developer",
+        "requirements": [
+          {
+            "requirement_id": "a5e402d3-5fc0-49fd-819f-87a8e91f4389",
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 100.0,
+            "supporting_evidence": "Python is required."
+          }
+        ],
+        "approval_status": "approved",
+        "created_at": "2026-12-30T02:29:19.552808Z",
+        "approved_at": "2026-12-30T02:29:19.553369Z"
+      },
+      "raw_model_text": ""
+    },
+    {
+      "feature": "resume evidence from PDF",
+      "status": "PASS",
+      "output": {
+        "candidate_id": "9276a60f-491a-4b9d-9d78-8534c1cf4486",
+        "candidate_name": "Synthetic Demo",
+        "synthetic": true,
+        "job_id": "e282fff6-d21a-406b-b5ed-ae14140e1404",
+        "profile_version": 1,
+        "ats_score": 100.0,
+        "status": "interview_eligible",
+        "requirements": [
+          {
+            "requirement_id": "a5e402d3-5fc0-49fd-819f-87a8e91f4389",
+            "status": "matched",
+            "evidence": "I built Python services for three years, with automated tests and input validation.",
+            "explanation": "The candidate explicitly mentions building Python services, directly addressing the requirement for Python."
+          }
+        ],
+        "mandatory_warnings": [],
+        "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+      },
+      "raw_model_text": "{\"requirements\":[{\"requirement_id\":\"a5e402d3-5fc0-49fd-819f-87a8e91f4389\",\"status\":\"matched\",\"evidence\":\"I built Python services for three years, with automated tests and input validation.\",\"explanation\":\"The candidate explicitly mentions building Python services, directly addressing the requirement for Python.\"}]}"
+    },
+    {
+      "feature": "interview preparation",
+      "status": "PASS",
+      "output": {
+        "session_id": "e6648002-f1f3-4be1-8fed-7461d2cdb1a9",
+        "status": "interview_ready"
+      },
+      "raw_model_text": "{\"items\":[\"Implement a function that efficiently finds the largest number within a given list of integers.\",\"Write a Python script to read a line of text and count the total occurrences of each unique word in that text.\",\"Demonstrate how to use file handling operations to successfully write a list of names to a simple text file.\",\"Create a loop that iterates through a sequence of numbers and prints only those numbers that are perfectly divisible by five.\",\"Define a basic Python class with an attribute and a method that calculates the area of a rectangle.\"]{\"items\":[\"Debug and fix simple Python script errors\",\"Implement a basic data structure like a list or dictionary\",\"Explain the concept of object-oriented programming in Python\",\"Write a short script to perform file reading or writing\",\"Describe the difference between Python and another basic programming language\"]}{\"items\":[\"Describe a specific scenario where you implemented input validation in a Python service and explain the debugging steps you took to resolve a runtime error.\",\"When implementing a service, explain the practical difference between using a list and a dictionary to store application configuration data, and when you would choose one over the other.\",\"Explain the core concepts of Object-Oriented Programming (OOP) in Python, specifically focusing on encapsulation and inheritance, and relate this to a service you previously built.\",\"Outline the necessary steps and considerations for writing a Python script that efficiently reads data from a CSV file and performs a transformation on it.\",\"Provide a comparative analysis of Python and another basic programming language, focusing on their typical use cases and how their syntax influences development speed.\"]}"
+    },
+    {
+      "feature": "five submitted answers",
+      "status": "PASS",
+      "output": [
+        {
+          "question_id": "3b991d08-7733-4786-92d7-6bb76bf71880",
+          "text": "Describe a specific scenario where you implemented input validation in a Python service and explain the debugging steps you took to resolve a runtime error."
+        },
+        {
+          "question_id": "62c48b5b-3fae-4620-a3e8-a64daf9857ec",
+          "text": "When implementing a service, explain the practical difference between using a list and a dictionary to store application configuration data, and when you would choose one over the other."
+        },
+        {
+          "question_id": "d650c1fa-056e-448a-a89e-29fbf6969cbb",
+          "text": "Explain the core concepts of Object-Oriented Programming (OOP) in Python, specifically focusing on encapsulation and inheritance, and relate this to a service you previously built."
+        },
+        {
+          "question_id": "d870f25a-3489-4ab1-aa90-2dcbb8a73fd0",
+          "text": "Outline the necessary steps and considerations for writing a Python script that efficiently reads data from a CSV file and performs a transformation on it."
+        },
+        {
+          "question_id": "adccf169-39a0-48c5-a1a2-7c8989c5ce61",
+          "text": "Provide a comparative analysis of Python and another basic programming language, focusing on their typical use cases and how their syntax influences development speed."
+        }
+      ],
+      "raw_model_text": ""
+    },
+    {
+      "feature": "interview answer evaluation",
+      "status": "PASS",
+      "output": {
+        "assessment": {
+          "candidate_id": "9276a60f-491a-4b9d-9d78-8534c1cf4486",
+          "candidate_name": "Synthetic Demo",
+          "synthetic": true,
+          "job_id": "e282fff6-d21a-406b-b5ed-ae14140e1404",
+          "profile_version": 1,
+          "ats_score": 100.0,
+          "status": "interview_eligible",
+          "requirements": [
+            {
+              "requirement_id": "a5e402d3-5fc0-49fd-819f-87a8e91f4389",
+              "status": "matched",
+              "evidence": "I built Python services for three years, with automated tests and input validation.",
+              "explanation": "The candidate explicitly mentions building Python services, directly addressing the requirement for Python."
+            }
+          ],
+          "mandatory_warnings": [],
+          "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+        },
+        "session_id": "e6648002-f1f3-4be1-8fed-7461d2cdb1a9",
+        "transcript": [
+          {
+            "question_id": "3b991d08-7733-4786-92d7-6bb76bf71880",
+            "question": "Describe a specific scenario where you implemented input validation in a Python service and explain the debugging steps you took to resolve a runtime error.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "62c48b5b-3fae-4620-a3e8-a64daf9857ec",
+            "question": "When implementing a service, explain the practical difference between using a list and a dictionary to store application configuration data, and when you would choose one over the other.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "d650c1fa-056e-448a-a89e-29fbf6969cbb",
+            "question": "Explain the core concepts of Object-Oriented Programming (OOP) in Python, specifically focusing on encapsulation and inheritance, and relate this to a service you previously built.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "d870f25a-3489-4ab1-aa90-2dcbb8a73fd0",
+            "question": "Outline the necessary steps and considerations for writing a Python script that efficiently reads data from a CSV file and performs a transformation on it.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "adccf169-39a0-48c5-a1a2-7c8989c5ce61",
+            "question": "Provide a comparative analysis of Python and another basic programming language, focusing on their typical use cases and how their syntax influences development speed.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          }
+        ],
+        "answer_evaluations": [
+          {
+            "question_id": "3b991d08-7733-4786-92d7-6bb76bf71880",
+            "score": 0,
+            "justification": "The answer provided is a generic statement about validation and testing rather than a specific scenario or debugging steps as requested. No technical depth or practical application was demonstrated.",
+            "strengths": [],
+            "missing_elements": [
+              "Specific scenario description",
+              "Detailed debugging steps"
+            ]
+          },
+          {
+            "question_id": "62c48b5b-3fae-4620-a3e8-a64daf9857ec",
+            "score": 0,
+            "justification": "The answer completely ignores the requirement to explain the practical difference between lists and dictionaries for configuration data structures and selection criteria.",
+            "strengths": [],
+            "missing_elements": [
+              "Practical differences between lists and dictionaries for config",
+              "Decision criteria for choosing one over the other"
+            ]
+          },
+          {
+            "question_id": "d650c1fa-056e-448a-a89e-29fbf6969cbb",
+            "score": 0,
+            "justification": "The answer fails to explain core OOP concepts like encapsulation and inheritance, which is a fundamental requirement of the question.",
+            "strengths": [],
+            "missing_elements": [
+              "Explanation of OOP core concepts",
+              "Application/relation to a built service"
+            ]
+          },
+          {
+            "question_id": "d870f25a-3489-4ab1-aa90-2dcbb8a73fd0",
+            "score": 0,
+            "justification": "The answer does not outline the necessary steps or considerations for reading and transforming CSV data, failing to address the specific technical task.",
+            "strengths": [],
+            "missing_elements": [
+              "Steps for efficient CSV reading",
+              "Transformation process considerations"
+            ]
+          },
+          {
+            "question_id": "adccf169-39a0-48c5-a1a2-7c8989c5ce61",
+            "score": 0,
+            "justification": "The answer does not provide a comparative analysis of Python and another language regarding use cases or syntax influence on development speed.",
+            "strengths": [],
+            "missing_elements": [
+              "Comparative analysis of Python vs. another language",
+              "Use cases and syntax influence on development speed"
+            ]
+          }
+        ],
+        "interview_score": 0.0,
+        "technical_strengths": [],
+        "technical_weaknesses": [
+          "Specific scenario description",
+          "Detailed debugging steps",
+          "Practical differences between lists and dictionaries for config",
+          "Decision criteria for choosing one over the other",
+          "Explanation of OOP core concepts",
+          "Application/relation to a built service",
+          "Steps for efficient CSV reading",
+          "Transformation process considerations",
+          "Comparative analysis of Python vs. another language",
+          "Use cases and syntax influence on development speed"
+        ],
+        "status": "evaluated"
+      },
+      "raw_model_text": "{\"answers\":[{\"question_id\":\"3b991d08-7733-4786-92d7-6bb76bf71880\",\"score\":0,\"justification\":\"The answer provides generic planning steps (validation, testing) instead of describing a specific scenario or detailing the debugging process required by the question.\",\"strengths\":[],\"missing_elements\":[\"Specific scenario description\",\"Debugging steps\",\"Runtime error resolution\"],\"missing_elements\":[]}{\"answers\": [\n  {\n    \"question_id\": \"3b991d08-7733-4786-92d7-6bb76bf71880\",\n    \"score\": 0,\n    \"justification\": \"The answer provided is a generic statement about validation and testing rather than a specific scenario or debugging steps as requested. No technical depth or practical application was demonstrated.\",\n    \"strengths\": [],\n    \"missing_elements\": [\n      \"Specific scenario description\",\n      \"Detailed debugging steps\"\n    ]\n  },\n  {\n    \"question_id\": \"62c48b5b-3fae-4620-a3e8-a64daf9857ec\",\n    \"score\": 0,\n    \"justification\": \"The answer completely ignores the requirement to explain the practical difference between lists and dictionaries for configuration data structures and selection criteria.\",\n    \"strengths\": [],\n    \"missing_elements\": [\n      \"Practical differences between lists and dictionaries for config\",\n      \"Decision criteria for choosing one over the other\"\n    ]\n  },\n  {\n    \"question_id\": \"d650c1fa-056e-448a-a89e-29fbf6969cbb\",\n    \"score\": 0,\n    \"justification\": \"The answer fails to explain core OOP concepts like encapsulation and inheritance, which is a fundamental requirement of the question.\",\n    \"strengths\": [],\n    \"missing_elements\": [\n      \"Explanation of OOP core concepts\",\n      \"Application/relation to a built service\"\n    ]\n  },\n  {\n    \"question_id\": \"d870f25a-3489-4ab1-aa90-2dcbb8a73fd0\",\n    \"score\": 0,\n    \"justification\": \"The answer does not outline the necessary steps or considerations for reading and transforming CSV data, failing to address the specific technical task.\",\n    \"strengths\": [],\n    \"missing_elements\": [\n      \"Steps for efficient CSV reading\",\n      \"Transformation process considerations\"\n    ]\n  },\n  {\n    \"question_id\": \"adccf169-39a0-48c5-a1a2-7c8989c5ce61\",\n    \"score\": 0,\n    \"justification\": \"The answer does not provide a comparative analysis of Python and another language regarding use cases or syntax influence on development speed.\",\n    \"strengths\": [],\n    \"missing_elements\": [\n      \"Comparative analysis of Python vs. another language\",\n      \"Use cases and syntax influence on development speed\"\n    ]\n  }\n]}"
+    },
+    {
+      "feature": "final report",
+      "status": "PASS",
+      "output": {
+        "assessment": {
+          "candidate_id": "9276a60f-491a-4b9d-9d78-8534c1cf4486",
+          "candidate_name": "Synthetic Demo",
+          "synthetic": true,
+          "job_id": "e282fff6-d21a-406b-b5ed-ae14140e1404",
+          "profile_version": 1,
+          "ats_score": 100.0,
+          "status": "interview_eligible",
+          "requirements": [
+            {
+              "requirement_id": "a5e402d3-5fc0-49fd-819f-87a8e91f4389",
+              "status": "matched",
+              "evidence": "I built Python services for three years, with automated tests and input validation.",
+              "explanation": "The candidate explicitly mentions building Python services, directly addressing the requirement for Python."
+            }
+          ],
+          "mandatory_warnings": [],
+          "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+        },
+        "session_id": "e6648002-f1f3-4be1-8fed-7461d2cdb1a9",
+        "transcript": [
+          {
+            "question_id": "3b991d08-7733-4786-92d7-6bb76bf71880",
+            "question": "Describe a specific scenario where you implemented input validation in a Python service and explain the debugging steps you took to resolve a runtime error.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "62c48b5b-3fae-4620-a3e8-a64daf9857ec",
+            "question": "When implementing a service, explain the practical difference between using a list and a dictionary to store application configuration data, and when you would choose one over the other.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "d650c1fa-056e-448a-a89e-29fbf6969cbb",
+            "question": "Explain the core concepts of Object-Oriented Programming (OOP) in Python, specifically focusing on encapsulation and inheritance, and relate this to a service you previously built.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "d870f25a-3489-4ab1-aa90-2dcbb8a73fd0",
+            "question": "Outline the necessary steps and considerations for writing a Python script that efficiently reads data from a CSV file and performs a transformation on it.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "adccf169-39a0-48c5-a1a2-7c8989c5ce61",
+            "question": "Provide a comparative analysis of Python and another basic programming language, focusing on their typical use cases and how their syntax influences development speed.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          }
+        ],
+        "answer_evaluations": [
+          {
+            "question_id": "3b991d08-7733-4786-92d7-6bb76bf71880",
+            "score": 0,
+            "justification": "The answer provided is a generic statement about validation and testing rather than a specific scenario or debugging steps as requested. No technical depth or practical application was demonstrated.",
+            "strengths": [],
+            "missing_elements": [
+              "Specific scenario description",
+              "Detailed debugging steps"
+            ]
+          },
+          {
+            "question_id": "62c48b5b-3fae-4620-a3e8-a64daf9857ec",
+            "score": 0,
+            "justification": "The answer completely ignores the requirement to explain the practical difference between lists and dictionaries for configuration data structures and selection criteria.",
+            "strengths": [],
+            "missing_elements": [
+              "Practical differences between lists and dictionaries for config",
+              "Decision criteria for choosing one over the other"
+            ]
+          },
+          {
+            "question_id": "d650c1fa-056e-448a-a89e-29fbf6969cbb",
+            "score": 0,
+            "justification": "The answer fails to explain core OOP concepts like encapsulation and inheritance, which is a fundamental requirement of the question.",
+            "strengths": [],
+            "missing_elements": [
+              "Explanation of OOP core concepts",
+              "Application/relation to a built service"
+            ]
+          },
+          {
+            "question_id": "d870f25a-3489-4ab1-aa90-2dcbb8a73fd0",
+            "score": 0,
+            "justification": "The answer does not outline the necessary steps or considerations for reading and transforming CSV data, failing to address the specific technical task.",
+            "strengths": [],
+            "missing_elements": [
+              "Steps for efficient CSV reading",
+              "Transformation process considerations"
+            ]
+          },
+          {
+            "question_id": "adccf169-39a0-48c5-a1a2-7c8989c5ce61",
+            "score": 0,
+            "justification": "The answer does not provide a comparative analysis of Python and another language regarding use cases or syntax influence on development speed.",
+            "strengths": [],
+            "missing_elements": [
+              "Comparative analysis of Python vs. another language",
+              "Use cases and syntax influence on development speed"
+            ]
+          }
+        ],
+        "interview_score": 0.0,
+        "technical_strengths": [],
+        "technical_weaknesses": [
+          "Specific scenario description",
+          "Detailed debugging steps",
+          "Practical differences between lists and dictionaries for config",
+          "Decision criteria for choosing one over the other",
+          "Explanation of OOP core concepts",
+          "Application/relation to a built service",
+          "Steps for efficient CSV reading",
+          "Transformation process considerations",
+          "Comparative analysis of Python vs. another language",
+          "Use cases and syntax influence on development speed"
+        ],
+        "status": "evaluated"
+      },
+      "raw_model_text": ""
+    },
+    {
+      "feature": "simulated rejection with unrelated evidence",
+      "status": "PASS",
+      "output": {
+        "candidate_id": "abdcbdc6-b8d4-493e-aca5-9bc1efbd9471",
+        "candidate_name": "Synthetic Unrelated",
+        "synthetic": true,
+        "job_id": "e282fff6-d21a-406b-b5ed-ae14140e1404",
+        "profile_version": 1,
+        "ats_score": 0.0,
+        "status": "resume_rejected",
+        "requirements": [
+          {
+            "requirement_id": "a5e402d3-5fc0-49fd-819f-87a8e91f4389",
+            "status": "no_evidence",
+            "evidence": null,
+            "explanation": "The resume does not contain any evidence of Python skills or knowledge."
+          }
+        ],
+        "mandatory_warnings": [
+          "Python: no_evidence; evidence incomplete"
+        ],
+        "feedback": "Resume Rejected (simulation). The resume does not contain any evidence of Python skills or knowledge. Missing evidence does not establish a lack of ability."
+      },
+      "raw_model_text": "{\"requirements\":[{\"requirement_id\":\"a5e402d3-5fc0-49fd-819f-87a8e91f4389\",\"status\":\"no_evidence\",\"evidence\":null,\"explanation\":\"The resume does not contain any evidence of Python skills or knowledge.\"}]}"
+    },
+    {
+      "feature": "rejection report",
+      "status": "PASS",
+      "output": {
+        "assessment": {
+          "candidate_id": "abdcbdc6-b8d4-493e-aca5-9bc1efbd9471",
+          "candidate_name": "Synthetic Unrelated",
+          "synthetic": true,
+          "job_id": "e282fff6-d21a-406b-b5ed-ae14140e1404",
+          "profile_version": 1,
+          "ats_score": 0.0,
+          "status": "resume_rejected",
+          "requirements": [
+            {
+              "requirement_id": "a5e402d3-5fc0-49fd-819f-87a8e91f4389",
+              "status": "no_evidence",
+              "evidence": null,
+              "explanation": "The resume does not contain any evidence of Python skills or knowledge."
+            }
+          ],
+          "mandatory_warnings": [
+            "Python: no_evidence; evidence incomplete"
+          ],
+          "feedback": "Resume Rejected (simulation). The resume does not contain any evidence of Python skills or knowledge. Missing evidence does not establish a lack of ability."
+        },
+        "session_id": null,
+        "transcript": [],
+        "answer_evaluations": [],
+        "interview_score": null,
+        "technical_strengths": [],
+        "technical_weaknesses": [],
+        "status": "resume_rejected"
+      },
+      "raw_model_text": ""
+    }
+  ],
+  "acceptance": "All stages succeed; direct Python evidence matches; unrelated resume rejected; five distinct oral questions; complete bounded rubric scores. Manual question/rubric review also required."
+}

@@ -126,6 +126,8 @@ class InterviewService:
             raise ValueError('Interview is not accepting answers')
         if question_id != state['current_question']['question_id']:
             raise ValueError('Submission must reference the current question')
+        if isinstance(answer, str) and len(answer) > 8000:
+            raise ValueError('Answer exceeds the processing limit')
         if (skip and answer is not None) or (not skip and (not isinstance(answer, str) or not answer.strip())):
             raise ValueError('Provide a nonempty answer or skip')
         session.transcript.append({'question_id': question_id,

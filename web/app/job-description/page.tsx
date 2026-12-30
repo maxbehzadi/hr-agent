@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, FileUp, Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useAppData } from "@/components/app-provider";
 import { PageHeader } from "@/components/page-header";
 import { PriorityBadge, WorkflowStatusBadge } from "@/components/status";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/field";
 import { sampleJobDescription } from "@/lib/mock-data";
-import type { RequirementPriority } from "@/lib/types";
+import type { JobRequirement, RequirementPriority } from "@/lib/types";
 import { api, ApiError } from "@/services/api";
 
 type InputMode = "text" | "pdf";
@@ -33,8 +33,11 @@ export default function JobDescriptionPage() {
   const [approvalError, setApprovalError] = useState("");
   const [feedback, setFeedback] = useState("");
 
+  const [editedReqs, setEditedReqs] = useState<JobRequirement[]>([]);
   const [weights, setWeights] = useState<Record<string, string>>({});
   const [priorities, setPriorities] = useState<Record<string, RequirementPriority>>({});
+  const [newSkill, setNewSkill] = useState("");
+  const [newEvidence, setNewEvidence] = useState("");
 
   useEffect(() => {
     if (jobSourceText && !text) {
@@ -44,10 +47,12 @@ export default function JobDescriptionPage() {
 
   useEffect(() => {
     if (!jobProfile) {
+      setEditedReqs([]);
       setWeights({});
       setPriorities({});
       return;
     }
+    setEditedReqs(jobProfile.requirements);
     const nextWeights: Record<string, string> = {};
     const nextPriorities: Record<string, RequirementPriority> = {};
     for (const req of jobProfile.requirements) {
@@ -58,11 +63,15 @@ export default function JobDescriptionPage() {
     setPriorities(nextPriorities);
   }, [jobProfile]);
 
+  const activeReqs = editedReqs;
+
   const weightSummary = useMemo(() => {
-    if (!jobProfile) return { totalCenti: 0, totalDisplay: "0", hasInvalid: false, isExact100: false };
+    if (!jobProfile || !activeReqs.length) {
+      return { totalCenti: 0, totalDisplay: "0", hasInvalid: false, isExact100: false };
+    }
     let totalCenti = 0;
     let hasInvalid = false;
-    for (const req of jobProfile.requirements) {
+    for (const req of activeReqs) {
       const centi = toCenti(weights[req.requirement_id] ?? "");
       if (!Number.isFinite(centi) || centi <= 0) {
         hasInvalid = true;
@@ -77,7 +86,57 @@ export default function JobDescriptionPage() {
       hasInvalid,
       isExact100: !hasInvalid && totalCenti === 10000,
     };
-  }, [jobProfile, weights]);
+  }, [jobProfile, activeReqs, weights]);
+
+  const updateRequirement = (id: string, patch: Partial<JobRequirement>) => {
+    setEditedReqs((prev) =>
+      prev.map((req) => (req.requirement_id === id ? { ...req, ...patch } : req)),
+    );
+    setApprovalError("");
+  };
+
+  const removeRequirement = (id: string) => {
+    if (activeReqs.length <= 1) return;
+    setEditedReqs((prev) => prev.filter((req) => req.requirement_id !== id));
+    setWeights((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setPriorities((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setApprovalError("");
+  };
+
+  const addRequirement = () => {
+    const skill = newSkill.trim();
+    const evidence = newEvidence.trim() || skill;
+    if (!skill) {
+      setApprovalError("Enter a skill name before adding a requirement.");
+      return;
+    }
+    const id = typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `req-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const added: JobRequirement = {
+      requirement_id: id,
+      skill_name: skill,
+      original_text: evidence,
+      required_experience_years: null,
+      priority: "unspecified",
+      proposed_weight: 0,
+      supporting_evidence: evidence,
+    };
+    setEditedReqs((prev) => [...prev, added]);
+    setWeights((prev) => ({ ...prev, [id]: "10" }));
+    setPriorities((prev) => ({ ...prev, [id]: "unspecified" }));
+    setNewSkill("");
+    setNewEvidence("");
+    setApprovalError("");
+  };
 
   const handleAnalyze = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -101,7 +160,7 @@ export default function JobDescriptionPage() {
       );
       setJobProfile(profile);
       setJobSourceText(inputMode === "text" ? text.trim() : "");
-      setFeedback("Draft job profile extracted. Review weights and priorities so the total equals 100 before approval.");
+      setFeedback("Draft job profile extracted. Review requirements, weights, and priorities so the total equals 100 before approval.");
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -120,6 +179,20 @@ export default function JobDescriptionPage() {
     setApprovalError("");
     setFeedback("");
 
+    if (!activeReqs.length) {
+      setApprovalError("Include at least one requirement before approving.");
+      return;
+    }
+    for (const req of activeReqs) {
+      if (!req.skill_name.trim() || !req.original_text.trim() || !req.supporting_evidence.trim()) {
+        setApprovalError("Every requirement needs a non-empty skill name, requirement text, and supporting evidence.");
+        return;
+      }
+      if (req.required_experience_years !== null && (!Number.isFinite(req.required_experience_years) || req.required_experience_years < 0)) {
+        setApprovalError(`Required experience years for ${req.skill_name} must be 0 or greater.`);
+        return;
+      }
+    }
     if (weightSummary.hasInvalid) {
       setApprovalError("Every requirement must have a positive numeric weight greater than 0.");
       return;
@@ -131,16 +204,28 @@ export default function JobDescriptionPage() {
 
     const reviewed_weights: Record<string, number> = {};
     const reviewed_priorities: Record<string, RequirementPriority> = {};
-    for (const req of jobProfile.requirements) {
-      reviewed_weights[req.requirement_id] = Number(weights[req.requirement_id]);
-      reviewed_priorities[req.requirement_id] = priorities[req.requirement_id] ?? req.priority;
-    }
+    const requirements: JobRequirement[] = activeReqs.map((req) => {
+      const w = Number(weights[req.requirement_id]);
+      const p = priorities[req.requirement_id] ?? req.priority;
+      reviewed_weights[req.requirement_id] = w;
+      reviewed_priorities[req.requirement_id] = p;
+      return {
+        requirement_id: req.requirement_id,
+        skill_name: req.skill_name.trim(),
+        original_text: req.original_text.trim(),
+        required_experience_years: req.required_experience_years,
+        priority: p,
+        proposed_weight: w,
+        supporting_evidence: req.supporting_evidence.trim(),
+      };
+    });
 
     setApproving(true);
     try {
       const approved = await api.approveJob(jobProfile.job_id, {
         reviewed_weights,
         reviewed_priorities,
+        requirements,
       });
       setJobProfile(approved);
       setFeedback(`Job profile approved (version ${approved.version}). You can now assess synthetic resumes.`);
@@ -165,7 +250,7 @@ export default function JobDescriptionPage() {
       <PageHeader
         eyebrow="Step 1 / Job profile"
         title="Analyze & approve the role."
-        description="Submit a job description as pasted text or a PDF/TXT upload. Review extracted skills, evidence, priorities, and weights (total must equal exactly 100) before explicit approval."
+        description="Submit a job description as pasted text or a PDF/TXT upload. Review and edit extracted skills, evidence, priorities, and weights (total must equal exactly 100) before explicit approval."
         action={
           isApproved ? (
             <Link
@@ -287,7 +372,7 @@ export default function JobDescriptionPage() {
 
             <Button type="submit" disabled={analyzing} className="w-full">
               {analyzing ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-              {analyzing ? "Analyzing job description…" : "Analyze job description"}
+              {analyzing ? "Analyzing job description (LLM may take a moment)…" : "Analyze job description"}
             </Button>
           </form>
 
@@ -319,7 +404,7 @@ export default function JobDescriptionPage() {
               {jobProfile && (
                 <p className="mt-1 text-xs subtle mono">
                   ID: {jobProfile.job_id.slice(0, 8)}… · Version {jobProfile.version}
-                  {jobProfile.approved_at ? ` · Approved` : ""}
+                  {jobProfile.approved_at ? " · Approved" : ""}
                 </p>
               )}
             </div>
@@ -358,31 +443,100 @@ export default function JobDescriptionPage() {
               </div>
 
               <div className="space-y-4">
-                {jobProfile.requirements.map((req, index) => (
+                {activeReqs.map((req, index) => (
                   <div
                     key={req.requirement_id}
                     className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <span className="mono mr-2 text-xs subtle">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="mono text-xs subtle">
                           {String(index + 1).padStart(2, "0")}
                         </span>
                         <span className="text-sm font-bold">{req.skill_name}</span>
                         {req.required_experience_years !== null && (
-                          <span className="ml-2 text-xs subtle">
+                          <span className="text-xs subtle">
                             ({req.required_experience_years}+ yrs)
                           </span>
                         )}
                       </div>
-                      <PriorityBadge priority={priorities[req.requirement_id] ?? req.priority} />
+                      <div className="flex items-center gap-2">
+                        <PriorityBadge priority={priorities[req.requirement_id] ?? req.priority} />
+                        {isDraft && (
+                          <button
+                            type="button"
+                            onClick={() => removeRequirement(req.requirement_id)}
+                            disabled={activeReqs.length <= 1 || approving}
+                            aria-label={`Remove ${req.skill_name}`}
+                            className="rounded p-1 text-[var(--muted)] hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40 dark:hover:bg-rose-950/60"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    <p className="mt-2 text-xs subtle">{req.original_text}</p>
-
-                    <blockquote className="mt-2 rounded bg-[var(--surface-muted)] px-3 py-2 text-xs italic subtle">
-                      Evidence: “{req.supporting_evidence}”
-                    </blockquote>
+                    {isDraft ? (
+                      <div className="mt-3 space-y-3">
+                        <div className="grid gap-3 sm:grid-cols-[1.4fr_0.6fr]">
+                          <div>
+                            <label className="field-label" htmlFor={`skill-${req.requirement_id}`}>
+                              Skill name
+                            </label>
+                            <Input
+                              id={`skill-${req.requirement_id}`}
+                              value={req.skill_name}
+                              disabled={approving}
+                              onChange={(e) =>
+                                updateRequirement(req.requirement_id, { skill_name: e.target.value })
+                              }
+                            />
+                          </div>
+                          <div>
+                            <label className="field-label" htmlFor={`years-${req.requirement_id}`}>
+                              Years (optional)
+                            </label>
+                            <Input
+                              id={`years-${req.requirement_id}`}
+                              type="number"
+                              min="0"
+                              step="any"
+                              value={req.required_experience_years ?? ""}
+                              disabled={approving}
+                              onChange={(e) =>
+                                updateRequirement(req.requirement_id, {
+                                  required_experience_years:
+                                    e.target.value === "" ? null : Number(e.target.value),
+                                })
+                              }
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="field-label" htmlFor={`evidence-${req.requirement_id}`}>
+                            Supporting evidence
+                          </label>
+                          <Input
+                            id={`evidence-${req.requirement_id}`}
+                            value={req.supporting_evidence}
+                            disabled={approving}
+                            onChange={(e) =>
+                              updateRequirement(req.requirement_id, {
+                                supporting_evidence: e.target.value,
+                                original_text: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="mt-2 text-xs subtle">{req.original_text}</p>
+                        <blockquote className="mt-2 rounded bg-[var(--surface-muted)] px-3 py-2 text-xs italic subtle">
+                          Evidence: “{req.supporting_evidence}”
+                        </blockquote>
+                      </>
+                    )}
 
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <div>
@@ -443,6 +597,36 @@ export default function JobDescriptionPage() {
                   </div>
                 ))}
               </div>
+
+              {isDraft && (
+                <div className="mt-5 rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface-muted)] p-4">
+                  <p className="field-label">Add missing requirement</p>
+                  <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr_auto]">
+                    <Input
+                      aria-label="New skill name"
+                      placeholder="Skill name (e.g. Docker)"
+                      value={newSkill}
+                      disabled={approving}
+                      onChange={(e) => setNewSkill(e.target.value)}
+                    />
+                    <Input
+                      aria-label="New supporting evidence"
+                      placeholder="Requirement / evidence text"
+                      value={newEvidence}
+                      disabled={approving}
+                      onChange={(e) => setNewEvidence(e.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={addRequirement}
+                      disabled={approving}
+                    >
+                      <Plus size={16} /> Add
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               {approvalError && (
                 <p

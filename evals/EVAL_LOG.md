@@ -472,3 +472,60 @@ in one process; restart recovery and concurrent workers remain unsupported.
 No critical backend bug remains from this review. Role difficulty and rubric
 calibration still need broader teacher-reviewed examples. No LLM judge,
 combined score, automated real-applicant decision, or HTTP endpoint was added.
+
+## EVAL-010 — Final Full-Stack Integration & Live LM Studio Validation (2026-12-30)
+
+Integrated `main` (`13be89f`) with `features/hr-agent-api-ui` (`b7bb143`) into
+`features/hr-agent-api-ui` (`40793f7`), preserving concurrent local security
+hardening (`api/security.py`, `src/pdf_worker.py`, `tests/test_security.py`,
+`docs/SECURITY_AUDIT.md`, memory-only browser state default, and dependency fixes).
+
+### Deterministic automated suites
+
+- Python suite (`.venv/bin/python -m pytest -q`): **91 passed** (backend, FastAPI
+  integration layer including real `src.backend.Backend` contract tests with stub
+  LLM client, and security regressions).
+- Frontend checks (`cd web && npm run lint && npm run typecheck && npm test && npm run build`):
+  ESLint **0 errors**, TypeScript **0 errors**, Vitest **7 passed**, Next.js
+  production build **9/9 routes**.
+- Mock browser smoke (`cd web && npm run test:e2e`): **6/6 passed** (explicit mock
+  mode using in-app navigation).
+
+### Live LM Studio evaluations (`gemma-4-e2b-it` at `OPENAI_BASE_URL`)
+
+- **Backend MVP live smoke** (`.venv/bin/python -m evals.run_backend_evals`,
+  report: `evals/reports/backend-20261230T022905Z.json`): **PASS (9/9 stages)**.
+  - Job analysis from PDF: PASS
+  - Explicit synthetic reviewer approval: PASS
+  - Resume evidence from PDF: `ats_score=100.0`, `interview_eligible`
+  - Interview preparation: 5 distinct oral Python questions
+  - Evaluation: `interview_score=0.0` (`[0, 0, 0, 0, 0]` for generic off-topic answer)
+  - Simulated rejection (unrelated watercolor resume): `ats_score=0.0`, `resume_rejected`
+- **Job Analyzer live eval** (`.venv/bin/python -m evals.run_job_analysis_evals`,
+  report: `evals/reports/job-analysis-20261230T023754Z.json`): **5/7 PASS**,
+  2 FAIL (`JA-003` repeated evidence/missing weight variance; `JA-006` duplicate
+  label properly rejected by validator), 0 blocked, final structured-output
+  validity **7/7 (100%)**, precision **14/16 (87.5%)**, recall **14/15 (93.3%)**.
+  No prompts were altered; variance reflects the local 2B model compared with
+  the earlier 7/7 run (`job-analysis-20261230T022312Z.json`).
+
+### Real browser E2E against live FastAPI + LM Studio (`web/e2e/live-smoke.mjs`)
+
+- **Passed live in headless Chrome:**
+  - Setup: UI connected to real FastAPI (`mode: "real"`, `backend_available: true`, `Live backend` badge).
+  - Scenario 4a: Empty JD submission displays error alert.
+  - Scenario 4b: Invalid weight sum (`!= 100`) disables approval.
+  - Scenario 1a–1d (Alex Live): Live JD analysis & approval (`weight=100`), live resume assessment (`ATS=100%`), auto-prepared 5-question interview, all 5 questions rendered & answered one at a time, live evaluation (`Interview=45%`, scores `[3, 2, 0, 2, 2]`), and Final Report displaying separate ATS & interview scores.
+  - Scenario 2 (Casey Unrelated): Live unrelated resume returned `Resume Rejected` with `Educational simulation` label and no interview started.
+  - Scenario 4c: Corrupt PDF returned HTTP `400` error alert (never `Resume Rejected`).
+  - Scenario 5 (partial): Sam Live assessed, auto-prepared with the same 5 shared role tasks, and answered all 5 questions (`200 OK`).
+- **Observed 2B model reliability limitation:** Sam Live's evaluation returned
+  `502 Bad Gateway` (`model_output_error`) on both initial evaluation and the
+  single UI retry attempt (6 attempts total). The completed transcript
+  (`data/backend/transcripts/16d2d7be-a10f-4bc5-b211-d1cba9203d89.json`) stayed
+  intact in `interview_completed` with `evaluations: []` and the UI showed the
+  safe error alert + `Retry evaluation` button instead of fabricating zero scores.
+  PDF JD + PDF resume extraction was verified live in
+  `evals/reports/backend-20261230T022905Z.json` and in browser mock E2E
+  (`web/e2e/smoke.mjs`). Full live browser Scenario 3 (PDF) and Sam Live
+  comparison completion remain subject to local 2B model structured-output variance.

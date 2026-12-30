@@ -46,11 +46,25 @@ def _get_cors_origins() -> list[str]:
     raw = os.getenv("HR_AGENT_CORS_ORIGINS", "").strip()
     if not raw:
         return _DEFAULT_CORS_ORIGINS
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
+    if any(origin not in _DEFAULT_CORS_ORIGINS for origin in origins):
+        raise ValueError("CORS origins must be explicit localhost development origins")
+    return origins
 
 
 def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
-    payload = ErrorResponse(code=code, message=sanitize_error_message(message))
+    safe_messages = {
+        'validation_error': 'Invalid request fields or structured data.',
+        'invalid_input': 'Invalid input. Check document format, limits and workflow fields.',
+        'not_found': 'Requested resource was not found.',
+        'already_exists': 'This resource version already exists.',
+        'invalid_state': 'Operation is not allowed in the current workflow state.',
+        'interview_expired': 'The interview deadline has expired.',
+        'model_output_error': 'The model returned invalid output. No assessment was recorded.',
+        'backend_unavailable': 'The model backend is unavailable. Check local configuration.',
+        'internal_error': 'An internal error occurred.',
+    }
+    payload = ErrorResponse(code=code, message=safe_messages.get(code, 'Request failed.'))
     return JSONResponse(status_code=status_code, content=payload.model_dump())
 
 
@@ -58,11 +72,15 @@ async def _read_upload_bytes(upload: UploadFile | None) -> tuple[bytes | None, s
     if upload is None:
         return None, None
     if not upload.filename:
+        await upload.close()
         raise ValueError("Uploaded file must include a filename.")
-    content = await upload.read(MAX_UPLOAD_BYTES + 1)
-    if len(content) > MAX_UPLOAD_BYTES:
-        raise ValueError("File exceeds the 10 MB size limit.")
-    return content, upload.filename
+    try:
+        content = await upload.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise ValueError("File exceeds the 10 MB size limit.")
+        return content, upload.filename
+    finally:
+        await upload.close()
 
 
 def create_app(service: WorkflowService | None = None) -> FastAPI:
@@ -80,6 +98,9 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type", "Accept"],
     )
+
+    from api.security import RequestBoundary
+    app.add_middleware(RequestBoundary)
 
     def get_service(request: Request) -> WorkflowService:
         return request.app.state.workflow_service
@@ -138,6 +159,23 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
             f"Unexpected server error ({type(exc).__name__}). Please retry or check server configuration.",
         )
 
+    @app.middleware("http")
+    async def local_boundary(request: Request, call_next):
+        # CORS alone does not stop cross-origin multipart form submissions.
+        if request.headers.get('origin') and request.headers['origin'] not in _get_cors_origins():
+            return JSONResponse(status_code=403, content={'status': 'error', 'code': 'origin_denied', 'message': 'Origin not allowed.'})
+        host = request.url.hostname
+        if host not in {'localhost', '127.0.0.1', '::1', 'testserver'}:
+            return JSONResponse(status_code=403, content={'status': 'error', 'code': 'host_denied', 'message': 'Local host required.'})
+        length = request.headers.get('content-length')
+        if length:
+            try:
+                if int(length) < 0 or int(length) > MAX_UPLOAD_BYTES + 65536:
+                    return JSONResponse(status_code=413, content={'status': 'error', 'code': 'too_large', 'message': 'Request too large.'})
+            except ValueError:
+                return JSONResponse(status_code=400, content={'status': 'error', 'code': 'invalid_input', 'message': 'Invalid request length.'})
+        return await call_next(request)
+
     # Health
     @app.get("/api/health", response_model=HealthResponse)
     def health(svc: ServiceDep) -> HealthResponse:
@@ -147,7 +185,7 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
     @app.post("/api/jobs/analyze", response_model=JobProfileDTO)
     async def analyze_job(
         svc: ServiceDep,
-        text: Annotated[str | None, Form()] = None,
+        text: Annotated[str | None, Form(max_length=100000)] = None,
         file: Annotated[UploadFile | None, File()] = None,
     ) -> JobProfileDTO:
         file_bytes, filename = await _read_upload_bytes(file)
@@ -166,6 +204,7 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
             job_id,
             reviewed_weights=payload.reviewed_weights,
             reviewed_priorities=payload.reviewed_priorities,
+            reviewed_requirements=payload.requirements,
         )
 
     @app.get("/api/jobs/{job_id}", response_model=JobProfileDTO)
@@ -182,9 +221,9 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
         svc: ServiceDep,
         job_id: Annotated[str, Form()],
         profile_version: Annotated[int, Form(ge=1)],
-        candidate_name: Annotated[str, Form()],
-        synthetic: Annotated[bool, Form()] = True,
-        text: Annotated[str | None, Form()] = None,
+        candidate_name: Annotated[str, Form(min_length=1, max_length=200)],
+        synthetic: Annotated[bool, Form()],
+        text: Annotated[str | None, Form(max_length=100000)] = None,
         file: Annotated[UploadFile | None, File()] = None,
     ) -> CandidateAssessmentDTO:
         file_bytes, filename = await _read_upload_bytes(file)

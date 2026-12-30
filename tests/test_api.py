@@ -540,3 +540,212 @@ def test_compare_rejects_mismatched_job_profiles(client: TestClient) -> None:
     mismatch = client.post("/api/reports/compare", json={"candidate_ids": [c1, c2]})
     assert mismatch.status_code == 400
     assert mismatch.json()["status"] == "error"
+
+
+def test_real_backend_full_workflow_and_reviewed_requirements(tmp_path) -> None:
+    """Exercise FastAPI -> WorkflowService(mode='real') -> src.backend.Backend with a stub LLM client."""
+    import json
+    from src.backend import Backend
+
+    clock = FakeClock(50.0)
+    fake_client = Mock()
+    backend = Backend(fake_client, root=tmp_path, clock=clock)
+    tc = TestClient(create_app(WorkflowService(mode="real", backend=backend)))
+
+    # 1. Analyze job description (draft with 1 requirement)
+    fake_client.generate.return_value = json.dumps({
+        "job_title": "Python Engineer",
+        "requirements": [{
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": None,
+            "priority": "mandatory",
+            "proposed_weight": 100,
+            "supporting_evidence": "Python is required.",
+        }],
+    })
+    draft_res = tc.post("/api/jobs/analyze", data={"text": "Python is required."})
+    assert draft_res.status_code == 200, draft_res.text
+    draft = draft_res.json()
+    orig_req = draft["requirements"][0]
+
+    # 2. Reviewer edits existing requirement and adds a missing requirement before approval
+    added_req = {
+        "requirement_id": "req-added-testing",
+        "original_text": "Unit testing with pytest",
+        "skill_name": "Pytest",
+        "required_experience_years": None,
+        "priority": "preferred",
+        "proposed_weight": 40,
+        "supporting_evidence": "Unit testing with pytest",
+    }
+    edited_orig = {**orig_req, "proposed_weight": 60}
+    approve_res = tc.post(
+        f"/api/jobs/{draft['job_id']}/approve",
+        json={
+            "reviewed_weights": {orig_req["requirement_id"]: 60, "req-added-testing": 40},
+            "reviewed_priorities": {orig_req["requirement_id"]: "mandatory", "req-added-testing": "preferred"},
+            "requirements": [edited_orig, added_req],
+        },
+    )
+    assert approve_res.status_code == 200, approve_res.text
+    job = approve_res.json()
+    assert job["approval_status"] == "approved"
+    assert len(job["requirements"]) == 2
+
+    # 3. Assess eligible synthetic candidate via PDF
+    fake_client.generate.return_value = json.dumps({
+        "requirements": [
+            {"requirement_id": orig_req["requirement_id"], "status": "matched",
+             "evidence": "Python services", "explanation": "Direct Python evidence."},
+            {"requirement_id": "req-added-testing", "status": "partial",
+             "evidence": "automated tests", "explanation": "Related testing evidence."},
+        ]
+    })
+    pdf = make_pdf_bytes("Python services with automated tests")
+    cand_res = tc.post(
+        "/api/candidates/assess",
+        data={
+            "job_id": job["job_id"],
+            "profile_version": "1",
+            "candidate_name": "Alex (Synthetic)",
+            "synthetic": "true",
+        },
+        files={"file": ("alex.pdf", pdf, "application/pdf")},
+    )
+    assert cand_res.status_code == 200, cand_res.text
+    alex = cand_res.json()
+    assert alex["ats_score"] == 80.0
+    assert alex["status"] == "interview_eligible"
+
+    # Non-evaluated eligible candidate report returns 409 invalid_state
+    unready_rep = tc.get(f"/api/candidates/{alex['candidate_id']}/report")
+    assert unready_rep.status_code == 409
+    assert unready_rep.json()["code"] == "invalid_state"
+
+    # 4. Prepare, start, submit 4 answers + 1 skip, evaluate
+    fake_client.generate.return_value = json.dumps({"items": [f"Task {i}" for i in range(5)]})
+    prep_res = tc.post("/api/interviews/prepare", json={"candidate_id": alex["candidate_id"]})
+    assert prep_res.status_code == 200, prep_res.text
+    sid = prep_res.json()["session_id"]
+
+    start_res = tc.post("/api/interviews/start", json={"session_id": sid})
+    assert start_res.status_code == 200
+    st = start_res.json()
+    assert st["question_number"] == 1
+    assert st["remaining_seconds"] == pytest.approx(300.0, abs=0.5)
+
+    answered_qids = []
+    for idx in range(5):
+        qid = st["current_question"]["question_id"]
+        if idx == 4:
+            step = tc.post(f"/api/interviews/{sid}/skip", json={"question_id": qid})
+        else:
+            answered_qids.append(qid)
+            step = tc.post(
+                f"/api/interviews/{sid}/answer",
+                json={"question_id": qid, "answer": f"Structured answer {idx} with validation."},
+            )
+        assert step.status_code == 200, step.text
+        st = step.json()
+    assert st["status"] == "interview_completed"
+
+    fake_client.generate.return_value = json.dumps({
+        "answers": [
+            {"question_id": qid, "score": 3, "justification": "Practical",
+             "strengths": ["Clear"], "missing_elements": ["Metrics"]}
+            for qid in answered_qids
+        ]
+    })
+    ev_res = tc.post(f"/api/interviews/{sid}/evaluate")
+    assert ev_res.status_code == 200, ev_res.text
+    report = ev_res.json()
+    assert report["status"] == "evaluated"
+    assert report["interview_score"] == 60.0  # (3*4 + 0) / 20 * 100
+    assert report["assessment"]["ats_score"] == 80.0
+
+    # 5. Rejected candidate via exact 60% threshold (matched 60, no_evidence 40)
+    fake_client.generate.return_value = json.dumps({
+        "requirements": [
+            {"requirement_id": orig_req["requirement_id"], "status": "matched",
+             "evidence": "Python services", "explanation": "Direct Python evidence."},
+            {"requirement_id": "req-added-testing", "status": "no_evidence",
+             "evidence": None, "explanation": "No testing evidence."},
+        ]
+    })
+    boundary = tc.post(
+        "/api/candidates/assess",
+        data={
+            "job_id": job["job_id"],
+            "profile_version": "1",
+            "candidate_name": "Boundary (Synthetic)",
+            "synthetic": "true",
+            "text": "Python services",
+        },
+    ).json()
+    assert boundary["ats_score"] == 60.0
+    assert boundary["status"] == "resume_rejected"
+
+
+def test_real_backend_expiry_and_model_output_errors(tmp_path) -> None:
+    import json
+    from src.backend import Backend
+
+    clock = FakeClock(10.0)
+    fake_client = Mock()
+    backend = Backend(fake_client, root=tmp_path, clock=clock)
+    tc = TestClient(create_app(WorkflowService(mode="real", backend=backend)))
+
+    # Job analyzer retry exhaustion maps to 502 model_output_error
+    fake_client.generate.return_value = "{}"
+    bad_job = tc.post("/api/jobs/analyze", data={"text": "Python required."})
+    assert bad_job.status_code == 502
+    assert bad_job.json()["code"] == "model_output_error"
+
+    # Prepare valid approved job & interview, then expire clock past 300s
+    fake_client.generate.return_value = json.dumps({
+        "job_title": "Python Engineer",
+        "requirements": [{
+            "original_text": "Python required.",
+            "skill_name": "Python",
+            "required_experience_years": None,
+            "priority": "mandatory",
+            "proposed_weight": 100,
+            "supporting_evidence": "Python required.",
+        }],
+    })
+    draft = tc.post("/api/jobs/analyze", data={"text": "Python required."}).json()
+    rid = draft["requirements"][0]["requirement_id"]
+    job = tc.post(
+        f"/api/jobs/{draft['job_id']}/approve",
+        json={"reviewed_weights": {rid: 100}, "reviewed_priorities": {rid: "mandatory"}},
+    ).json()
+
+    # Invalid resume model output maps to 502 model_output_error (never rejection)
+    fake_client.generate.return_value = "{}"
+    bad_res = tc.post(
+        "/api/candidates/assess",
+        data={"job_id": job["job_id"], "profile_version": "1", "candidate_name": "Test", "synthetic": "true", "text": "Python"},
+    )
+    assert bad_res.status_code == 502
+    assert bad_res.json()["code"] == "model_output_error"
+    assert "resume_rejected" not in bad_res.text
+
+    # Valid candidate -> interview -> expire -> 409 interview_expired
+    fake_client.generate.return_value = json.dumps({
+        "requirements": [{"requirement_id": rid, "status": "matched", "evidence": "Python", "explanation": "Found"}]
+    })
+    cand = tc.post(
+        "/api/candidates/assess",
+        data={"job_id": job["job_id"], "profile_version": "1", "candidate_name": "Test", "synthetic": "true", "text": "Python"},
+    ).json()
+    fake_client.generate.return_value = json.dumps({"items": [f"Task {i}" for i in range(5)]})
+    sid = tc.post("/api/interviews/prepare", json={"candidate_id": cand["candidate_id"]}).json()["session_id"]
+    st = tc.post("/api/interviews/start", json={"session_id": sid}).json()
+    qid = st["current_question"]["question_id"]
+
+    clock.advance(301.0)
+    expired = tc.post(f"/api/interviews/{sid}/answer", json={"question_id": qid, "answer": "Late"})
+    assert expired.status_code == 409
+    assert expired.json()["code"] == "interview_expired"
+

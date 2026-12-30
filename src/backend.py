@@ -71,6 +71,8 @@ class Backend:
         return profile
 
     def assess_resume(self, profile, *, candidate_name, synthetic, **document):
+        if not isinstance(candidate_name, str) or not candidate_name.strip() or len(candidate_name) > 200:
+            raise ValueError('Candidate name must contain 1 to 200 characters')
         if synthetic is not True:
             raise ValueError('Only explicitly synthetic candidates are supported')
         profile = JobProfile.model_validate(profile.model_dump())

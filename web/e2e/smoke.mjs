@@ -20,9 +20,7 @@ import { chromium } from "playwright-core";
 
 const API_URL = process.env.E2E_API_URL || "http://127.0.0.1:8000";
 const WEB_URL = process.env.E2E_WEB_URL || "http://127.0.0.1:3000";
-const CHROME_PATH =
-  process.env.CHROME_PATH ||
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const CHROME_PATH = process.env.CHROME_PATH;
 
 function buildPdfBytes(text) {
   const escaped = text.replaceAll("\\", "\\\\").replaceAll("(", "\\(").replaceAll(")", "\\)");
@@ -144,7 +142,7 @@ async function main() {
       ),
     );
 
-    browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
+    browser = await chromium.launch({ ...(CHROME_PATH ? {executablePath: CHROME_PATH} : {channel: "chrome"}), headless: true });
     const context = await browser.newContext();
     const page = await context.newPage();
 
@@ -160,7 +158,7 @@ async function main() {
     console.log("PASS 1/6: Job description analyzed & approved (weight=100)");
 
     // 2. Submit strong synthetic resume (text)
-    await page.goto(`${WEB_URL}/candidates`, { waitUntil: "networkidle" });
+    await page.getByRole("link", {name: "Resume assessment", exact: true}).first().click();
     await page.getByRole("button", { name: /load eligible sample/i }).click();
     await page.getByRole("button", { name: /assess resume/i }).click();
     await page.getByRole("link", { name: /open interview/i }).waitFor({ timeout: 10000 });
@@ -182,7 +180,7 @@ async function main() {
     console.log("PASS 4/6: Simulated rejection rendered with educational label");
 
     // 5. Conduct 5-question interview for eligible candidate
-    await page.goto(`${WEB_URL}/interview`, { waitUntil: "networkidle" });
+    await page.getByRole("link", {name: "Interview", exact: true}).first().click();
     await page.getByRole("button", { name: /start interview/i }).click();
     for (let i = 1; i <= 5; i += 1) {
       await page.getByText(`Question ${i} of 5`).waitFor({ timeout: 10000 });

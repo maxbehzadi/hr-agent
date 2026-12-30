@@ -46,3 +46,14 @@ npm test        # Vitest + React Testing Library unit tests (mocked API)
 npm run build
 npm run test:e2e # Playwright browser smoke test (explicit mock mode only)
 ```
+
+## Local privacy defaults
+
+`npm run dev` and `npm start` bind to loopback. Workflow documents and reports stay
+in React memory by default; use the in-app links to preserve the workspace.
+A hard refresh resets that UI state. Old tab storage is cleared automatically.
+Only explicit `NEXT_PUBLIC_PERSIST_SYNTHETIC_STATE=true` builds persist full
+synthetic demo state to sessionStorage. Never enable this for real documents.
+Theme preference in localStorage is independent of candidate data. The API URL
+is public configuration, never a provider secret. See ../SECURITY.md for limits,
+storage removal and required authentication before any public deployment.

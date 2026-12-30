@@ -8,3 +8,23 @@ __pycache__/
 # Generated backend sessions, reports, and evaluation runtime state
 /data/backend/
 /data/backend-eval/
+
+# Private configuration and generated artifacts
+.env.*
+!.env.example
+**/.env.*
+!**/.env.example
+venv/
+node_modules/
+.next/
+.vscode/
+.idea/
+*.log
+*.tmp
+*.sqlite*
+*.db
+/data/jobs/
+/data/uploads/
+/uploads/
+/runtime/
+/evals/private/

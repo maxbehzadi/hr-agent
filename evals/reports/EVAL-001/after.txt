@@ -1,4 +1,5 @@
-(.venv) Max@Max hr-agent % python main.py
+[Privacy note: terminal identity redacted; model output retained.]
+[local shell] $ python main.py
 
 --- AI ANALYSIS ---
 
@@ -32,4 +33,4 @@
 ### Summary
 
 All listed requirements from the job description have corresponding technical evidence present in the candidate's resume.
-(.venv) Max@Max hr-agent %
+[local shell] $ 

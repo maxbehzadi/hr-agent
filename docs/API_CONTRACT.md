@@ -85,7 +85,7 @@ sessions and concurrent multi-worker access are outside this MVP.
 `.venv/bin/python -m pytest -q tests/test_backend_mvp.py` runs the mocked complete
 workflow, including two candidates and comparison. Full suite: `python -m pytest`.
 Live synthetic smoke: `python -m evals.run_backend_evals`; semantic failures and
-raw output are saved under evals/reports. Current manual review and calibration
+new raw output is saved under ignored evals/private/; curated historical fixtures remain under evals/reports. Current manual review and calibration
 limitations are recorded in evals/EVAL_LOG.md.
 
 ## Adapter example and response structure
@@ -124,3 +124,52 @@ answer evaluations. Reports with rejected resumes have an empty transcript and
 All schema definitions are in src/schemas.py; question/task generation contracts
 FiveTexts and Evaluations are in src/interview.py. These internal model response
 schemas are not user approval operations. No expected answers are returned.
+
+## FastAPI HTTP layer (`api/app.py`)
+
+The thin FastAPI layer exposes the Python backend over HTTP with CORS restricted
+to local development origins (`HR_AGENT_CORS_ORIGINS`, default
+`localhost:3000`, `127.0.0.1:3000`, `localhost:3001`, `127.0.0.1:3001`).
+
+- **Real mode (default):** Wraps a single process-wide `src.backend.Backend`
+  instance behind `threading.RLock()` so concurrent HTTP requests are serialized.
+  Never silently falls back to mock mode when the backend fails or is unavailable.
+- **Explicit mock mode:** Enabled only when `HR_AGENT_MOCK_MODE=true`. Uses
+  `api/mock_backend.py` for deterministic API/UI tests without LLM calls.
+
+### Shared workflow status values
+
+`draft`, `approved`, `interview_eligible`, `resume_rejected`, `interview_ready`,
+`interview_in_progress`, `interview_completed`, `evaluated`, `error`.
+
+### HTTP endpoints
+
+| Method | Path | Input | Response |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | — | `HealthResponse` (`status`, `mode`, `backend_available`, `detail`) |
+| `POST` | `/api/jobs/analyze` | multipart `text` or `file` (`.txt`/`.pdf`, max 10 MB) | `JobProfileDTO` (`draft`) |
+| `POST` | `/api/jobs/{job_id}/approve` | JSON `ApproveJobRequest` (`reviewed_weights`, `reviewed_priorities`, optional edited `requirements`) | `JobProfileDTO` (`approved`) |
+| `GET` | `/api/jobs/{job_id}` | optional query `?version=` | `JobProfileDTO` |
+| `POST` | `/api/candidates/assess` | multipart `job_id`, `profile_version`, `candidate_name`, `synthetic`, `text` or `file` | `CandidateAssessmentDTO` |
+| `GET` | `/api/candidates/{candidate_id}` | — | `CandidateAssessmentDTO` |
+| `POST` | `/api/interviews/prepare` | JSON `PrepareInterviewRequest` | `PrepareInterviewResponse` (`interview_ready`) |
+| `POST` | `/api/interviews/start` | JSON `StartInterviewRequest` | `InterviewStateDTO` |
+| `GET` | `/api/interviews/{session_id}` | — | `InterviewStateDTO` |
+| `POST` | `/api/interviews/{session_id}/answer` | JSON `SubmitAnswerRequest` | `InterviewStateDTO` |
+| `POST` | `/api/interviews/{session_id}/skip` | JSON `SkipQuestionRequest` | `InterviewStateDTO` |
+| `POST` | `/api/interviews/{session_id}/evaluate` | — | `CandidateReportDTO` |
+| `GET` | `/api/candidates/{candidate_id}/report` | — | `CandidateReportDTO` |
+| `POST` | `/api/reports/compare` | JSON `CompareReportsRequest` | `CompareReportsResponse` |
+
+### Error response format and status mapping
+
+All HTTP errors return `{"status": "error", "code": "...", "message": "..."}`
+with configured API key values redacted and never converted into `resume_rejected`:
+
+- `400` (`invalid_input`) — invalid/empty/oversized/encrypted/unsupported document, bad weights, non-synthetic flag, mismatched compare profiles.
+- `404` (`not_found`) — unknown job, candidate, or session ID.
+- `409` (`interview_expired` / `invalid_state` / `already_exists`) — expired interview, invalid state transition, duplicate job version, report requested before evaluation.
+- `422` (`validation_error`) — Pydantic/FastAPI request schema error.
+- `502` (`model_output_error`) — invalid model output after bounded retries (`ModelOutputError` / retry exhaustion).
+- `503` (`backend_unavailable`) — missing/unreachable backend or model provider failure.
+

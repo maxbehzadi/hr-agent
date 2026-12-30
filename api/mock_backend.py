@@ -9,13 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
-import io
 import re
 import time
 from typing import Callable
 from uuid import uuid4
 
-from pypdf import PdfReader
 
 from api.errors import InterviewExpiredError, InvalidStateError
 from api.models import (
@@ -99,59 +97,8 @@ def extract_document(
     file_bytes: bytes | None = None,
     filename: str | None = None,
 ) -> str:
-    """Extract UTF-8 text from exactly one input (text or .txt/.pdf file bytes)."""
-    has_text = text is not None
-    has_file = file_bytes is not None
-    if has_text == has_file:
-        raise ValueError("Provide exactly one input: either text or a file upload.")
-
-    if has_text:
-        assert text is not None
-        if not text.strip():
-            raise ValueError("Document text cannot be empty.")
-        return text
-
-    assert file_bytes is not None
-    if not file_bytes:
-        raise ValueError("Uploaded file is empty.")
-    if len(file_bytes) > MAX_DOCUMENT_BYTES:
-        raise ValueError("File exceeds the 10 MB size limit.")
-    if not filename or not filename.strip():
-        raise ValueError("Uploaded file must include a filename with .txt or .pdf extension.")
-
-    lower_name = filename.strip().lower()
-    ext = ""
-    if "." in lower_name:
-        ext = "." + lower_name.rsplit(".", 1)[1]
-    if ext not in _ALLOWED_EXTENSIONS:
-        raise ValueError("Unsupported file type. Only .txt and .pdf files are accepted.")
-
-    if ext == ".txt":
-        decoded = file_bytes.decode("utf-8")  # UnicodeDecodeError is a ValueError subclass
-        if not decoded.strip():
-            raise ValueError("Uploaded text file is empty.")
-        return decoded
-
-    # PDF extraction via pypdf (no OCR)
-    try:
-        reader = PdfReader(io.BytesIO(file_bytes))
-    except Exception as exc:
-        raise ValueError("Invalid or corrupted PDF file.") from exc
-
-    if reader.is_encrypted:
-        raise ValueError("Encrypted PDF files are not supported.")
-
-    pages_text: list[str] = []
-    try:
-        for page in reader.pages:
-            pages_text.append(page.extract_text() or "")
-    except Exception as exc:
-        raise ValueError("Failed to read text from PDF file.") from exc
-
-    extracted = "\n".join(part for part in pages_text if part.strip()).strip()
-    if not extracted:
-        raise ValueError("PDF contains no extractable text (image-only PDFs are not supported).")
-    return extracted
+    from src.document_reader import extract_document as safe_extract
+    return safe_extract(text=text, file_bytes=file_bytes, filename=filename)
 
 
 def _infer_priority(line: str) -> RequirementPriority:
@@ -306,7 +253,10 @@ class MockInterviewService:
             existing = self.sessions[existing_id]
             return {"session_id": existing.session_id, "status": existing.status}
 
-        questions = self._build_shared_questions(profile)
+        questions = [
+            {**question, 'question_id': str(uuid4())}
+            for question in self._build_shared_questions(profile)
+        ]
         session_id = str(uuid4())
         session = _MockSession(
             session_id=session_id,

@@ -57,6 +57,7 @@ class JobProfileDTO(BaseModel):
 class ApproveJobRequest(BaseModel):
     reviewed_weights: dict[str, float]
     reviewed_priorities: dict[str, RequirementPriority]
+    requirements: list[JobRequirementDTO] | None = None
 
 
 class CandidateRequirementResultDTO(BaseModel):
@@ -68,7 +69,7 @@ class CandidateRequirementResultDTO(BaseModel):
 
 class CandidateAssessmentDTO(BaseModel):
     candidate_id: str = Field(min_length=1)
-    candidate_name: str = Field(min_length=1)
+    candidate_name: str = Field(min_length=1, max_length=200)
     synthetic: bool
     job_id: str = Field(min_length=1)
     profile_version: int = Field(ge=1)
@@ -114,7 +115,7 @@ class InterviewStateDTO(BaseModel):
 
 class SubmitAnswerRequest(BaseModel):
     question_id: str = Field(min_length=1)
-    answer: str
+    answer: str = Field(max_length=8000)
 
 
 class SkipQuestionRequest(BaseModel):

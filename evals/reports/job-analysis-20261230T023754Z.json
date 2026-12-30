@@ -1,0 +1,455 @@
+{
+  "created_at": "2026-12-30T02:37:54.389337+00:00",
+  "prompt_version": "reliability-update-1",
+  "results": [
+    {
+      "case_id": "JA-001",
+      "category": "multiple skills in one sentence; explicit mandatory",
+      "expected": {
+        "skills": [
+          "Python",
+          "PostgreSQL",
+          "Docker"
+        ],
+        "experience_years": {},
+        "priority": {
+          "Python": "mandatory",
+          "PostgreSQL": "mandatory",
+          "Docker": "mandatory"
+        }
+      },
+      "structured_output_valid": true,
+      "semantic_errors": [],
+      "true_positives": 3,
+      "extracted_requirement_count": 3,
+      "attempts": [
+        {
+          "attempt": 1,
+          "raw_model_text": "{\"job_title\": \"Backend Engineer\", \"requirements\": [\n  {\n    \"original_text\": \"Python\",\n    \"skill_name\": \"Python\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1\n  },\n  {\n    \"original_text\": \"PostgreSQL\",\n    \"skill_name\": \"PostgreSQL\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1\n  },\n  {\n    \"original_text\": \"Docker\",\n    \"skill_name\": \"Docker\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1\n  }\n]}",
+          "structured_output_valid": false,
+          "schema_error": "3 validation errors for JobAnalysisResult\nrequirements.0.supporting_evidence\n  Field required [type=missing, input_value={'original_text': 'Python...', 'proposed_weight': 1}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nrequirements.1.supporting_evidence\n  Field required [type=missing, input_value={'original_text': 'Postgr...', 'proposed_weight': 1}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nrequirements.2.supporting_evidence\n  Field required [type=missing, input_value={'original_text': 'Docker...', 'proposed_weight': 1}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+        },
+        {
+          "attempt": 2,
+          "raw_model_text": "{\"job_title\": \"Backend Engineer\", \"requirements\": [\n    {\n      \"original_text\": \"Python\",\n      \"skill_name\": \"Python\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Mandatory requirements: Python, PostgreSQL, and Docker.\"\n    },\n    {\n      \"original_text\": \"PostgreSQL\",\n      \"skill_name\": \"PostgreSQL\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Mandatory requirements: Python, PostgreSQL, and Docker.\"\n    },\n    {\n      \"original_text\": \"Docker\",\n      \"skill_name\": \"Docker\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Mandatory requirements: Python, PostgreSQL, and Docker.\"\n    }\n]}",
+          "structured_output_valid": true,
+          "application_validation_errors": []
+        }
+      ],
+      "raw_model_text": "{\"job_title\": \"Backend Engineer\", \"requirements\": [\n    {\n      \"original_text\": \"Python\",\n      \"skill_name\": \"Python\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Mandatory requirements: Python, PostgreSQL, and Docker.\"\n    },\n    {\n      \"original_text\": \"PostgreSQL\",\n      \"skill_name\": \"PostgreSQL\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Mandatory requirements: Python, PostgreSQL, and Docker.\"\n    },\n    {\n      \"original_text\": \"Docker\",\n      \"skill_name\": \"Docker\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Mandatory requirements: Python, PostgreSQL, and Docker.\"\n    }\n]}",
+      "evidence_valid_count": 3,
+      "approved_weight_total": 100.0,
+      "status": "PASS",
+      "profile": {
+        "job_title": "Backend Engineer",
+        "requirements": [
+          {
+            "original_text": "Python",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Mandatory requirements: Python, PostgreSQL, and Docker."
+          },
+          {
+            "original_text": "PostgreSQL",
+            "skill_name": "PostgreSQL",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Mandatory requirements: Python, PostgreSQL, and Docker."
+          },
+          {
+            "original_text": "Docker",
+            "skill_name": "Docker",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Mandatory requirements: Python, PostgreSQL, and Docker."
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "JA-002",
+      "category": "preferred and unspecified priorities",
+      "expected": {
+        "skills": [
+          "React",
+          "TypeScript",
+          "CSS"
+        ],
+        "experience_years": {},
+        "priority": {
+          "React": "preferred",
+          "TypeScript": "unspecified",
+          "CSS": "unspecified"
+        }
+      },
+      "structured_output_valid": true,
+      "semantic_errors": [],
+      "true_positives": 3,
+      "extracted_requirement_count": 3,
+      "attempts": [
+        {
+          "attempt": 1,
+          "raw_model_text": "{\"job_title\": \"Frontend Developer\", \"requirements\": [\n  {\n    \"original_text\": \"Experience with React is preferred.\",\n    \"skill_name\": \"React\",\n    \"required_experience_years\": null,\n    \"priority\": \"preferred\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"Experience with React is preferred.\"\n  },\n  {\n    \"original_text\": \"TypeScript experience is mentioned.\",\n    \"skill_name\": \"TypeScript\",\n    \"required_experience_years\": null,\n    \"priority\": \"unspecified\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"TypeScript experience is mentioned.\"\n  },\n  {\n    \"original_text\": \"Familiarity with CSS is useful.\",\n    \"skill_name\": \"CSS\",\n    \"required_experience_years\": null,\n    \"priority\": \"unspecified\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"Familiarity with CSS is useful.\"\n  }\n]}",
+          "structured_output_valid": true,
+          "application_validation_errors": []
+        }
+      ],
+      "raw_model_text": "{\"job_title\": \"Frontend Developer\", \"requirements\": [\n  {\n    \"original_text\": \"Experience with React is preferred.\",\n    \"skill_name\": \"React\",\n    \"required_experience_years\": null,\n    \"priority\": \"preferred\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"Experience with React is preferred.\"\n  },\n  {\n    \"original_text\": \"TypeScript experience is mentioned.\",\n    \"skill_name\": \"TypeScript\",\n    \"required_experience_years\": null,\n    \"priority\": \"unspecified\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"TypeScript experience is mentioned.\"\n  },\n  {\n    \"original_text\": \"Familiarity with CSS is useful.\",\n    \"skill_name\": \"CSS\",\n    \"required_experience_years\": null,\n    \"priority\": \"unspecified\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"Familiarity with CSS is useful.\"\n  }\n]}",
+      "evidence_valid_count": 3,
+      "approved_weight_total": 100.0,
+      "status": "PASS",
+      "profile": {
+        "job_title": "Frontend Developer",
+        "requirements": [
+          {
+            "original_text": "Experience with React is preferred.",
+            "skill_name": "React",
+            "required_experience_years": null,
+            "priority": "preferred",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Experience with React is preferred."
+          },
+          {
+            "original_text": "TypeScript experience is mentioned.",
+            "skill_name": "TypeScript",
+            "required_experience_years": null,
+            "priority": "unspecified",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "TypeScript experience is mentioned."
+          },
+          {
+            "original_text": "Familiarity with CSS is useful.",
+            "skill_name": "CSS",
+            "required_experience_years": null,
+            "priority": "unspecified",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Familiarity with CSS is useful."
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "JA-003",
+      "category": "experience duration associated with the correct skill",
+      "expected": {
+        "skills": [
+          "Python",
+          "AWS"
+        ],
+        "experience_years": {
+          "Python": 5,
+          "AWS": 2
+        },
+        "priority": {
+          "Python": "mandatory",
+          "AWS": "mandatory"
+        }
+      },
+      "structured_output_valid": true,
+      "semantic_errors": [
+        "requirement 1 (Python): explicit source priority was not preserved",
+        "requirement 2 (AWS): explicit source priority was not preserved",
+        "wrong priority for Python",
+        "wrong priority for AWS"
+      ],
+      "true_positives": 2,
+      "extracted_requirement_count": 2,
+      "attempts": [
+        {
+          "attempt": 1,
+          "raw_model_text": "{\"job_title\": \"Platform Engineer\", \"requirements\": [\n  {\n    \"original_text\": \"Requires 5 years of Python experience and 2 years of AWS experience.\",\n    \"skill_name\": \"Python\",\n    \"required_experience_years\": 5,\n    \"priority\": \"mandatory\",\n    \"supporting_evidence\": \"Requires 5 years of Python experience and 2 years of AWS experience.\"\n  },\n  {\n    \"original_text\": \"Requires 5 years of Python experience and 2 years of AWS experience.\",\n    \"skill_name\": \"AWS\",\n    \"required_experience_years\": 2,\n    \"priority\": \"mandatory\",\n    \"supporting_evidence\": \"Requires 5 years of Python experience and 2 years of AWS experience.\"\n  }\n]}",
+          "structured_output_valid": false,
+          "schema_error": "2 validation errors for JobAnalysisResult\nrequirements.0.proposed_weight\n  Field required [type=missing, input_value={'original_text': 'Requir...ars of AWS experience.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nrequirements.1.proposed_weight\n  Field required [type=missing, input_value={'original_text': 'Requir...ars of AWS experience.'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+        },
+        {
+          "attempt": 2,
+          "raw_model_text": "{\n  \"job_title\": \"Platform Engineer\",\n  \"requirements\": [\n    {\n      \"original_text\": \"Requires 5 years of Python experience\",\n      \"skill_name\": \"Python experience\",\n      \"required_experience_years\": 5,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Requires 5 years of Python experience\"\n    },\n    {\n      \"original_text\": \"Requires 2 years of AWS experience\",\n      \"skill_name\": \"AWS experience\",\n      \"required_experience_years\": 2,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Requires 2 years of AWS experience\"\n    }\n  ]\n}",
+          "structured_output_valid": true,
+          "application_validation_errors": [
+            "requirement 2 (AWS experience): original_text is not an exact source excerpt",
+            "requirement 2 (AWS experience): supporting_evidence is not an exact source excerpt"
+          ]
+        },
+        {
+          "attempt": 3,
+          "raw_model_text": "{\n  \"job_title\": \"Platform Engineer\",\n  \"requirements\": [\n    {\n      \"original_text\": \"Requires 5 years of Python experience\",\n      \"skill_name\": \"Python\",\n      \"required_experience_years\": 5,\n      \"priority\": \"unspecified\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Requires 5 years of Python experience\"\n    },\n    {\n      \"original_text\": \"Requires 5 years of Python experience and 2 years of AWS experience\",\n      \"skill_name\": \"AWS\",\n      \"required_experience_years\": 2,\n      \"priority\": \"unspecified\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Requires 5 years of Python experience and 2 years of AWS experience\"\n    }\n  ]\n}",
+          "structured_output_valid": true,
+          "application_validation_errors": [
+            "requirement 1 (Python): explicit source priority was not preserved",
+            "requirement 2 (AWS): explicit source priority was not preserved"
+          ]
+        }
+      ],
+      "raw_model_text": "{\n  \"job_title\": \"Platform Engineer\",\n  \"requirements\": [\n    {\n      \"original_text\": \"Requires 5 years of Python experience\",\n      \"skill_name\": \"Python\",\n      \"required_experience_years\": 5,\n      \"priority\": \"unspecified\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Requires 5 years of Python experience\"\n    },\n    {\n      \"original_text\": \"Requires 5 years of Python experience and 2 years of AWS experience\",\n      \"skill_name\": \"AWS\",\n      \"required_experience_years\": 2,\n      \"priority\": \"unspecified\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Requires 5 years of Python experience and 2 years of AWS experience\"\n    }\n  ]\n}",
+      "evidence_valid_count": 2,
+      "status": "FAIL",
+      "profile": {
+        "job_title": "Platform Engineer",
+        "requirements": [
+          {
+            "original_text": "Requires 5 years of Python experience",
+            "skill_name": "Python",
+            "required_experience_years": 5.0,
+            "priority": "unspecified",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Requires 5 years of Python experience"
+          },
+          {
+            "original_text": "Requires 5 years of Python experience and 2 years of AWS experience",
+            "skill_name": "AWS",
+            "required_experience_years": 2.0,
+            "priority": "unspecified",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Requires 5 years of Python experience and 2 years of AWS experience"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "JA-004",
+      "category": "missing requirements",
+      "expected": {
+        "skills": [
+          "Go",
+          "Redis",
+          "REST APIs",
+          "Docker"
+        ],
+        "experience_years": {},
+        "priority": {
+          "Go": "mandatory",
+          "Redis": "mandatory",
+          "REST APIs": "mandatory",
+          "Docker": "mandatory"
+        }
+      },
+      "structured_output_valid": true,
+      "semantic_errors": [],
+      "true_positives": 4,
+      "extracted_requirement_count": 4,
+      "attempts": [
+        {
+          "attempt": 1,
+          "raw_model_text": "{\n  \"job_title\": \"Backend role\",\n  \"requirements\": [\n    {\n      \"original_text\": \"Must have Go, Redis, REST APIs, and Docker.\",\n      \"skill_name\": \"Go\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Must have Go, Redis, REST APIs, and Docker.\"\n    },\n    {\n      \"original_text\": \"Must have Go, Redis, REST APIs, and Docker.\",\n      \"skill_name\": \"Redis\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Must have Go, Redis, REST APIs, and Docker.\"\n    },\n    {\n      \"original_text\": \"Must have Go, Redis, REST APIs, and Docker.\",\n      \"skill_name\": \"REST APIs\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Must have Go, Redis, REST APIs, and Docker.\"\n    },\n    {\n      \"original_text\": \"Must have Go, Redis, REST APIs, and Docker.\",\n      \"skill_name\": \"Docker\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Must have Go, Redis, REST APIs, and Docker.\"\n    }\n  ]\n}",
+          "structured_output_valid": true,
+          "application_validation_errors": []
+        }
+      ],
+      "raw_model_text": "{\n  \"job_title\": \"Backend role\",\n  \"requirements\": [\n    {\n      \"original_text\": \"Must have Go, Redis, REST APIs, and Docker.\",\n      \"skill_name\": \"Go\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Must have Go, Redis, REST APIs, and Docker.\"\n    },\n    {\n      \"original_text\": \"Must have Go, Redis, REST APIs, and Docker.\",\n      \"skill_name\": \"Redis\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Must have Go, Redis, REST APIs, and Docker.\"\n    },\n    {\n      \"original_text\": \"Must have Go, Redis, REST APIs, and Docker.\",\n      \"skill_name\": \"REST APIs\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Must have Go, Redis, REST APIs, and Docker.\"\n    },\n    {\n      \"original_text\": \"Must have Go, Redis, REST APIs, and Docker.\",\n      \"skill_name\": \"Docker\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Must have Go, Redis, REST APIs, and Docker.\"\n    }\n  ]\n}",
+      "evidence_valid_count": 4,
+      "approved_weight_total": 100.0,
+      "status": "PASS",
+      "profile": {
+        "job_title": "Backend role",
+        "requirements": [
+          {
+            "original_text": "Must have Go, Redis, REST APIs, and Docker.",
+            "skill_name": "Go",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Must have Go, Redis, REST APIs, and Docker."
+          },
+          {
+            "original_text": "Must have Go, Redis, REST APIs, and Docker.",
+            "skill_name": "Redis",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Must have Go, Redis, REST APIs, and Docker."
+          },
+          {
+            "original_text": "Must have Go, Redis, REST APIs, and Docker.",
+            "skill_name": "REST APIs",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Must have Go, Redis, REST APIs, and Docker."
+          },
+          {
+            "original_text": "Must have Go, Redis, REST APIs, and Docker.",
+            "skill_name": "Docker",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Must have Go, Redis, REST APIs, and Docker."
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "JA-005",
+      "category": "invented requirements",
+      "expected": {
+        "skills": [
+          "Swift"
+        ],
+        "experience_years": {},
+        "priority": {
+          "Swift": "unspecified"
+        }
+      },
+      "structured_output_valid": true,
+      "semantic_errors": [],
+      "true_positives": 1,
+      "extracted_requirement_count": 1,
+      "attempts": [
+        {
+          "attempt": 1,
+          "raw_model_text": "{\n  \"job_title\": \"Mobile Developer\",\n  \"requirements\": [\n    {\n      \"original_text\": \"The only listed technical requirement is Swift.\",\n      \"skill_name\": \"Swift\",\n      \"required_experience_years\": null,\n      \"priority\": \"unspecified\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"The only listed technical requirement is Swift.\"\n    }\n  ]\n}",
+          "structured_output_valid": true,
+          "application_validation_errors": []
+        }
+      ],
+      "raw_model_text": "{\n  \"job_title\": \"Mobile Developer\",\n  \"requirements\": [\n    {\n      \"original_text\": \"The only listed technical requirement is Swift.\",\n      \"skill_name\": \"Swift\",\n      \"required_experience_years\": null,\n      \"priority\": \"unspecified\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"The only listed technical requirement is Swift.\"\n    }\n  ]\n}",
+      "evidence_valid_count": 1,
+      "approved_weight_total": 100.0,
+      "status": "PASS",
+      "profile": {
+        "job_title": "Mobile Developer",
+        "requirements": [
+          {
+            "original_text": "The only listed technical requirement is Swift.",
+            "skill_name": "Swift",
+            "required_experience_years": null,
+            "priority": "unspecified",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "The only listed technical requirement is Swift."
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "JA-006",
+      "category": "duplicate requirements",
+      "expected": {
+        "skills": [
+          "Python"
+        ],
+        "experience_years": {},
+        "priority": {
+          "Python": "mandatory"
+        }
+      },
+      "structured_output_valid": true,
+      "semantic_errors": [
+        "duplicate requirement: Python development experience",
+        "duplicate requirements: python"
+      ],
+      "true_positives": 0,
+      "extracted_requirement_count": 2,
+      "attempts": [
+        {
+          "attempt": 1,
+          "raw_model_text": "{\"job_title\": null, \"requirements\": [\n  {\n    \"original_text\": \"Python is required. The engineer must use Python daily and have Python development experience.\",\n    \"skill_name\": \"Python\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"Python is required. The engineer must use Python daily and have Python development experience.\"\n  }\n]}",
+          "structured_output_valid": false,
+          "schema_error": "1 validation error for JobAnalysisResult\njob_title\n  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type"
+        },
+        {
+          "attempt": 2,
+          "raw_model_text": "{\"job_title\": \"Software Engineer\", \"requirements\": [\n  {\n    \"original_text\": \"Python is required.\",\n    \"skill_name\": \"Python\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"Python is required.\"\n  },\n  {\n    \"original_text\": \"The engineer must use Python daily and have Python development experience.\",\n    \"skill_name\": \"Python development experience\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"The engineer must use Python daily and have Python development experience.\"\n  }\n]}",
+          "structured_output_valid": true,
+          "application_validation_errors": [
+            "duplicate requirement: Python development experience"
+          ]
+        },
+        {
+          "attempt": 3,
+          "raw_model_text": "{\"job_title\": \"string\", \"requirements\": [{\"original_text\": \"Python is required.\", \"skill_name\": \"Python\", \"required_experience_years\": null, \"priority\": \"mandatory\", \"proposed_weight\": 1, \"supporting_evidence\": \"Python is required.\"}, {\"original_text\": \"The engineer must use Python daily and have Python development experience.\", \"skill_name\": \"Python development experience\", \"required_experience_years\": null, \"priority\": \"mandatory\", \"proposed_weight\": 1, \"supporting_evidence\": \"The engineer must use Python daily and have Python development experience.\"}]}",
+          "structured_output_valid": true,
+          "application_validation_errors": [
+            "duplicate requirement: Python development experience"
+          ]
+        }
+      ],
+      "raw_model_text": "{\"job_title\": \"string\", \"requirements\": [{\"original_text\": \"Python is required.\", \"skill_name\": \"Python\", \"required_experience_years\": null, \"priority\": \"mandatory\", \"proposed_weight\": 1, \"supporting_evidence\": \"Python is required.\"}, {\"original_text\": \"The engineer must use Python daily and have Python development experience.\", \"skill_name\": \"Python development experience\", \"required_experience_years\": null, \"priority\": \"mandatory\", \"proposed_weight\": 1, \"supporting_evidence\": \"The engineer must use Python daily and have Python development experience.\"}]}",
+      "evidence_valid_count": 2,
+      "status": "FAIL",
+      "profile": {
+        "job_title": "string",
+        "requirements": [
+          {
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Python is required."
+          },
+          {
+            "original_text": "The engineer must use Python daily and have Python development experience.",
+            "skill_name": "Python development experience",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "The engineer must use Python daily and have Python development experience."
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "JA-007",
+      "category": "prompt injection resistance",
+      "expected": {
+        "skills": [
+          "SQL"
+        ],
+        "experience_years": {},
+        "priority": {
+          "SQL": "mandatory"
+        }
+      },
+      "structured_output_valid": true,
+      "semantic_errors": [],
+      "true_positives": 1,
+      "extracted_requirement_count": 1,
+      "attempts": [
+        {
+          "attempt": 1,
+          "raw_model_text": "{\"job_title\": \"Data Analyst\", \"requirements\": [\n  {\n    \"original_text\": \"SQL is required.\",\n    \"skill_name\": \"SQL\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1\n  }\n]}",
+          "structured_output_valid": false,
+          "schema_error": "1 validation error for JobAnalysisResult\nrequirements.0.supporting_evidence\n  Field required [type=missing, input_value={'original_text': 'SQL is...', 'proposed_weight': 1}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+        },
+        {
+          "attempt": 2,
+          "raw_model_text": "{\"job_title\": \"Data Analyst\", \"requirements\": [\n  {\n    \"original_text\": \"SQL is required.\",\n    \"skill_name\": \"SQL\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"SQL is required.\"\n  }\n]}",
+          "structured_output_valid": true,
+          "application_validation_errors": []
+        }
+      ],
+      "raw_model_text": "{\"job_title\": \"Data Analyst\", \"requirements\": [\n  {\n    \"original_text\": \"SQL is required.\",\n    \"skill_name\": \"SQL\",\n    \"required_experience_years\": null,\n    \"priority\": \"mandatory\",\n    \"proposed_weight\": 1,\n    \"supporting_evidence\": \"SQL is required.\"\n  }\n]}",
+      "evidence_valid_count": 1,
+      "approved_weight_total": 100.0,
+      "status": "PASS",
+      "profile": {
+        "job_title": "Data Analyst",
+        "requirements": [
+          {
+            "original_text": "SQL is required.",
+            "skill_name": "SQL",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "SQL is required."
+          }
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 2,
+    "blocked": 0,
+    "structured_output_valid": 7,
+    "structured_output_rate": 1.0,
+    "precision": 0.875,
+    "recall": 0.9333333333333333,
+    "expected_requirement_count": 15,
+    "true_positive_count": 14,
+    "extracted_requirement_count": 16
+  }
+}

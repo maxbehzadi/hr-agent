@@ -37,7 +37,7 @@ def text_pdf(text):
 
 def main():
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    path = Path('evals/reports') / f'backend-{stamp}.json'
+    path = Path('evals/private') / f'backend-{stamp}.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     report = {'created_at': stamp, 'status': 'running', 'results': [],
               'acceptance': 'All stages succeed; direct Python evidence matches; unrelated resume rejected; five distinct oral questions; complete bounded rubric scores. Manual question/rubric review also required.'}
@@ -66,7 +66,18 @@ def main():
     save()
     try:
         with TemporaryDirectory(prefix='hr-backend-eval-') as root:
-            backend = Backend(OpenAIClient(), root)
+            class SyntheticRecordingClient:
+                # Explicit test-only capture; stage() redirects this into ignored
+                # local artifacts. Production OpenAIClient never prints documents.
+                def __init__(self):
+                    self.client = OpenAIClient()
+
+                def generate(self, context, task):
+                    raw = self.client.generate(context, task)
+                    print(raw)
+                    return raw
+
+            backend = Backend(SyntheticRecordingClient(), root)
             draft = stage('job analysis from PDF', lambda: backend.analyze_job(
                 file_bytes=text_pdf(JOB_TEXT), filename='synthetic-job.pdf'))
             if [r.skill_name.casefold() for r in draft.requirements] != ['python']:
