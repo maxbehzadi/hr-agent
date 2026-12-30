@@ -1,45 +1,43 @@
 from openai import OpenAIError
+from pydantic import ValidationError
 
 from src.client import OpenAIClient
-from src.context_builder import build_context
 from src.document_reader import read_document
+from src.resume_assessment import assess_resume
+from src.scoring import calculate_resume_score
 
 
 def main():
     try:
         job_description = read_document("data/job_description.txt")
-
         resume = read_document("data/resume.txt")
-
-        context = build_context(
-            job_description=job_description,
-            resume=resume,
-        )
 
         client = OpenAIClient()
 
-        task = """
-        Analyze the supplied job description and synthetic resume.
+        print("\n--- RESUME ASSESSMENT ---\n")
 
-        List all job requirements and identify supporting
-        technical evidence from the resume.
+        report = assess_resume(client, job_description, resume)
 
-        Explain which requirements have direct evidence,
-        related evidence, or no evidence.
+        print("\n\n--- ASSESSMENT SUMMARY ---\n")
+        print(f"Job title: {report.job_title}")
+        print(f"Requirements: {len(report.requirements)}")
+        print(f"Summary: {report.summary}")
 
-        Do not conduct an interview yet.
-        Do not calculate a score.
+        result = calculate_resume_score(report)
 
-        Return a concise, readable report.
-        """
+        print("\n--- RESUME SCORE (SIMULATION) ---")
+        print(f"Score: {result.score:.2f}%")
 
-        print("\n--- AI ANALYSIS ---\n")
-
-        result = client.generate(context, task)
-
-        print()
+        if result.interview_eligible:
+            print("Eligible for simulated interview.")
+        else:
+            print("Interview threshold not reached.")
 
         return 0
+
+    except ValidationError:
+        print("Invalid model output.")
+        return 1
 
     except OpenAIError as e:
         print(f"OpenAI API error: {type(e).__name__}")
