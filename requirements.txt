@@ -1,6 +1,7 @@
 openai
 python-dotenv
 pytest
+pytest-bdd
 pydantic>=2,<3
 pypdf
 fastapi

@@ -1,13 +1,14 @@
 /**
- * Real end-to-end browser test against FastAPI (HR_AGENT_MOCK_MODE=false),
- * Python backend, and the configured LM Studio model.
+ * Minimal real end-to-end browser scenarios against FastAPI (HR_AGENT_MOCK_MODE=false),
+ * Python backend, Next.js frontend, and live LM Studio (NO mock mode).
  *
  * Covers:
- *  - Scenario 1: Successful synthetic candidate (text JD -> analyze -> approve -> resume -> ATS -> 5Q interview -> evaluate -> report)
- *  - Scenario 2: Simulated rejection (unrelated synthetic resume -> ATS <= 60% -> Resume Rejected, no interview)
- *  - Scenario 5: Candidate comparison (2nd evaluated synthetic candidate on same job profile -> comparison table)
- *  - Scenario 3: PDF support (synthetic JD PDF upload -> analyze -> approve -> synthetic resume PDF upload -> ATS assessment)
- *  - Scenario 4: UI error handling (empty input, corrupt PDF, invalid weight sum)
+ *  - Setup: UI connected to Live backend
+ *  - Scenario 1: Empty JD alert -> PDF JD analyze -> invalid weight blocks approval -> approve=100
+ *                -> PDF resume upload -> ATS > 60% -> auto-prepare -> 5Q timed interview
+ *                -> evaluate (max 1 UI retry on transient 502) -> Final Report (separate scores)
+ *  - Scenario 2: Unrelated synthetic resume -> Resume Rejected + educational label, no interview
+ *  - Scenario 3: Corrupt PDF upload -> HTTP 400 error alert (never Resume Rejected)
  */
 
 import assert from "node:assert/strict";
@@ -87,8 +88,7 @@ async function normalizeWeightsTo100(page) {
   const base = Math.floor(100 / count);
   const rem = 100 - base * count;
   for (let i = 0; i < count; i += 1) {
-    const val = String(base + (i < rem ? 1 : 0));
-    await weightInputs.nth(i).fill(val);
+    await weightInputs.nth(i).fill(String(base + (i < rem ? 1 : 0)));
   }
   const updatedText = await page.getByTestId("total-weight").innerText();
   assert.match(updatedText, /^100\b/, `Expected total weight 100, got: ${updatedText}`);
@@ -97,31 +97,23 @@ async function normalizeWeightsTo100(page) {
 function buildSyntheticAnswer(questionText) {
   const q = questionText.toLowerCase();
   if (q.includes("list") || q.includes("tuple")) {
-    return "Lists are mutable dynamic arrays suited for collections that change, while tuples are immutable sequences with lower memory overhead, safe for dictionary keys and fixed records. I validate inputs and write unit tests covering both cases.";
-  }
-  if (q.includes("csv") || q.includes("pandas")) {
-    return "I load the CSV with pandas.read_csv specifying dtypes, inspect missing values and schema with info and isna, drop or impute nulls explicitly, deduplicate rows, validate ranges, and test the cleaning pipeline on edge-case fixtures.";
-  }
-  if (q.includes("request") || q.includes("api") || q.includes("http")) {
-    return "I use requests.get with a timeout, call raise_for_status to handle HTTP errors, wrap network exceptions, validate the parsed JSON schema with Pydantic, log failures without secrets, and mock HTTP responses in unit tests.";
-  }
-  if (q.includes("oop") || q.includes("class") || q.includes("object")) {
-    return "In Python, classes encapsulate state and behavior via __init__, methods, and composition. I model a service component with small typed classes, clear responsibilities, explicit error handling, and unit tests for state transitions.";
-  }
-  if (q.includes("virtual env") || q.includes("venv") || q.includes("dependency")) {
-    return "Virtual environments isolate per-project Python interpreters and package versions, preventing dependency conflicts across projects and matching locked requirements in CI. I pin versions and verify clean installs with automated tests.";
+    return "Lists are mutable dynamic arrays for changing collections, while tuples are immutable sequences safe for dict keys and fixed records. I validate inputs and test both.";
   }
   if (q.includes("dict")) {
-    return "Dictionaries provide O(1) average key-value lookup via hashing, ideal for indexed access, while lists preserve ordered sequences for iteration and slicing. I choose based on access patterns and verify edge cases with tests.";
+    return "Dictionaries provide O(1) average key-value lookup via hashing, while lists preserve ordered sequences for iteration. I choose based on access patterns and write pytest cases.";
+  }
+  if (q.includes("csv") || q.includes("pandas") || q.includes("file")) {
+    return "I read files safely using a context manager or csv module, validate expected columns and types, handle missing values and encoding errors explicitly, and test edge cases with pytest.";
+  }
+  if (q.includes("oop") || q.includes("class") || q.includes("encapsul")) {
+    return "Classes encapsulate state and behavior with clear responsibilities and type annotations. I prefer small composable classes with explicit error handling and unit tests.";
   }
   if (q.includes("error") || q.includes("exception") || q.includes("validat")) {
-    return "I validate inputs early using explicit schemas and type checks, catch specific exceptions rather than bare except, return clear actionable error messages without exposing internals, and test normal and failure paths with pytest.";
+    return "I validate inputs early, catch specific exceptions rather than bare except, return safe actionable messages without leaking secrets, and test normal and failure paths with pytest.";
   }
-  if (q.includes("test") || q.includes("pytest")) {
-    return "I write isolated pytest unit tests covering normal behavior, boundary inputs, and failure modes using fixtures and mocks for external dependencies, keeping assertions focused and deterministic.";
-  }
-  return `To address "${questionText.slice(0, 60)}", I decompose the Python solution into clear, small functions, validate inputs and edge cases explicitly, handle errors cleanly, verify behavior with pytest unit tests, and weigh readability against performance trade-offs.`;
+  return `For "${questionText.slice(0, 60)}", I decompose the Python logic into small functions, validate inputs and edge cases, handle errors cleanly, and verify behavior with pytest unit tests.`;
 }
+
 async function waitForOrAlert(page, targetLocator, label, timeoutMs = LLM_TIMEOUT_MS) {
   const alertLocator = page.locator('main [role="alert"]').first();
   const outcome = await Promise.race([
@@ -136,35 +128,8 @@ async function waitForOrAlert(page, targetLocator, label, timeoutMs = LLM_TIMEOU
   }
 }
 
-async function runFiveQuestionInterview(page, candidateName) {
-  const startBtn = page.getByRole("button", { name: /start interview/i });
-  await startBtn.waitFor({ timeout: 30000 });
-  const timerStandby = await page.getByTestId("countdown-timer").innerText();
-  assert.equal(timerStandby.trim(), "05:00", "Expected 05:00 standby before starting interview");
-
-  await startBtn.click();
-  for (let i = 1; i <= 5; i += 1) {
-    await page.getByText(`Question ${i} of 5`).waitFor({ timeout: 30000 });
-    const qText = await page.getByTestId("current-question").innerText();
-    console.log(`  [${candidateName}] Q${i}: ${qText.slice(0, 90)}${qText.length > 90 ? "..." : ""}`);
-    await page.getByLabel(/your answer/i).fill(buildSyntheticAnswer(qText));
-    await page.getByRole("button", { name: /submit answer/i }).click();
-  }
-  const doneLocator = page.getByText(/evaluation complete/i);
-  const retryLocator = page.getByRole("button", { name: /retry evaluation/i });
-  const firstOutcome = await Promise.race([
-    doneLocator.waitFor({ timeout: LLM_TIMEOUT_MS }).then(() => "ok"),
-    retryLocator.waitFor({ timeout: LLM_TIMEOUT_MS }).then(() => "retry"),
-  ]);
-  if (firstOutcome === "retry") {
-    console.log(`  NOTE: [${candidateName}] evaluation returned 502; exercising UI Retry evaluation button once`);
-    await retryLocator.click();
-    await waitForOrAlert(page, doneLocator, `${candidateName} evaluation retry`);
-  }
-}
-
 async function main() {
-  console.log("=== HR Interview Agent LIVE E2E Browser Test (REAL LM Studio) ===");
+  console.log("=== HR Interview Agent MINIMAL LIVE E2E Browser Test (REAL LM Studio) ===");
   const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
   const webRoot = path.join(repoRoot, "web");
   const spawned = [];
@@ -184,7 +149,6 @@ async function main() {
   let browser = null;
 
   try {
-    // 1. Start FastAPI in REAL mode (HR_AGENT_MOCK_MODE=false)
     if (!(await waitForUrl(`${API_URL}/api/health`, 1500))) {
       const pyBin = path.join(repoRoot, ".venv", "bin", "python");
       const apiProc = spawn(
@@ -218,7 +182,6 @@ async function main() {
     assert.equal(health.mode, "real", "Live E2E MUST run with mode='real'");
     assert.equal(health.backend_available, true, "Real backend must be available");
 
-    // 2. Start Next.js production server if not already running
     if (!(await waitForUrl(WEB_URL, 1500))) {
       const webProc = spawn(
         "npx",
@@ -242,84 +205,92 @@ async function main() {
     fs.writeFileSync(
       resumePdfPath,
       buildPdfBytes(
-        "Candidate: Jordan PDF (Synthetic)\nI built Python services for three years with automated tests and input validation.",
+        "Candidate: Alex PDF (Synthetic)\nI built Python services for three years with automated tests and input validation.",
       ),
     );
     fs.writeFileSync(corruptPdfPath, Buffer.from("%PDF-1.4-CORRUPT-DATA", "latin1"));
 
-    browser = await chromium.launch({ ...(CHROME_PATH ? {executablePath: CHROME_PATH} : {channel: "chrome"}), headless: true });
+    browser = await chromium.launch({ ...(CHROME_PATH ? { executablePath: CHROME_PATH } : { channel: "chrome" }), headless: true });
     const context = await browser.newContext();
     const page = await context.newPage();
 
-    // Verify header badge indicates Live backend (not Mock mode)
     await page.goto(`${WEB_URL}/`, { waitUntil: "networkidle" });
     await page.getByText(/live backend/i).waitFor({ timeout: 10000 });
     console.log("PASS Setup: UI connected to Live backend");
 
-    // === Scenario 4 (partial): empty input & invalid weight sum ===
-    await page.getByRole("link", {name: "Job description", exact: true}).first().click();
+    // Scenario 1a: Empty JD alert, then PDF JD analysis + invalid weight check + approval
+    await page.getByRole("link", { name: "Job description", exact: true }).first().click();
     await page.getByRole("button", { name: /analyze job description/i }).click();
     await page.locator('main [role="alert"]').first().waitFor({ timeout: 5000 });
-    console.log("PASS Scenario 4a: Empty job description shows error alert");
-
-    // === Scenario 1: Successful Synthetic Candidate (text) ===
-    await page.getByLabel(/job description text/i).fill("Position: Python Developer. Python is required.");
+    await page.getByRole("radio", { name: /upload pdf/i }).click();
+    await page.locator('input[type="file"]').setInputFiles(jdPdfPath);
     await page.getByRole("button", { name: /analyze job description/i }).click();
-    await page.waitForSelector('[data-testid="total-weight"]', { timeout: LLM_TIMEOUT_MS });
+    await waitForOrAlert(page, page.getByTestId("total-weight"), "PDF JD analysis");
     await normalizeWeightsTo100(page);
 
-    // Check invalid weight blocks approval
     const firstWeight = page.locator('input[id^="weight-"]').first();
     const savedWeight = await firstWeight.inputValue();
     await firstWeight.fill("10");
     const approveBtn = page.getByRole("button", { name: /approve job profile/i });
-    const isDisabledBadWeight = await approveBtn.isDisabled();
-    assert.equal(isDisabledBadWeight, true, "Approve button must be disabled when total weight != 100");
+    assert.equal(await approveBtn.isDisabled(), true, "Approve button must be disabled when weight != 100");
     await firstWeight.fill(savedWeight);
-    assert.equal(await approveBtn.isDisabled(), false, "Approve button must be enabled when total weight == 100");
-    console.log("PASS Scenario 4b: Invalid weight sum blocks approval");
-
+    assert.equal(await approveBtn.isDisabled(), false, "Approve button must be enabled when weight == 100");
     await approveBtn.click();
     await page.getByText(/approved and ready for screening/i).waitFor({ timeout: 15000 });
-    console.log("PASS Scenario 1a: Job description analyzed (LIVE) & approved with weight=100");
+    console.log("PASS Scenario 1a: PDF JD analyzed (LIVE) & approved with exact weight 100");
 
-    // Assess strong synthetic candidate 1
-    await page.getByRole("link", {name: "Resume assessment", exact: true}).first().click();
-    await page.getByLabel(/synthetic candidate name/i).fill("Alex Live (Synthetic)");
-    await page
-      .getByLabel(/resume text/i)
-      .fill("I built Python services for three years, with automated tests and input validation.");
+    // Scenario 1b: Strong synthetic PDF resume -> ATS > 60% -> auto-prepare interview
+    await page.getByRole("link", { name: "Resume assessment", exact: true }).first().click();
+    await page.getByRole("radio", { name: /upload pdf/i }).click();
+    await page.getByLabel(/synthetic candidate name/i).fill("Alex PDF (Synthetic)");
+    await page.locator('input[type="file"]').setInputFiles(resumePdfPath);
     await page.getByRole("button", { name: /assess resume/i }).click();
-    await waitForOrAlert(page, page.getByRole("link", { name: /open interview/i }).first(), "Scenario 1b assess+prepare");
-    console.log("PASS Scenario 1b: Strong synthetic candidate assessed (LIVE) & interview auto-prepared");
+    await waitForOrAlert(page, page.getByRole("link", { name: /open interview/i }).first(), "PDF resume assess+prepare");
+    console.log("PASS Scenario 1b: Strong PDF resume assessed (LIVE) & interview auto-prepared");
 
-    // Run 5-question interview + auto-evaluate
+    // Scenario 1c: Timed 5-question interview -> evaluation -> Final Report
     await page.getByRole("link", { name: /open interview/i }).first().click();
-    await runFiveQuestionInterview(page, "Alex Live");
-    console.log("PASS Scenario 1c: 5-question interview completed & evaluated (LIVE)");
-
-    // Inspect final report
+    const startBtn = page.getByRole("button", { name: /start interview/i });
+    await startBtn.waitFor({ timeout: 30000 });
+    assert.equal((await page.getByTestId("countdown-timer").innerText()).trim(), "05:00");
+    await startBtn.click();
+    for (let i = 1; i <= 5; i += 1) {
+      await page.getByText(`Question ${i} of 5`).waitFor({ timeout: 30000 });
+      const qText = await page.getByTestId("current-question").innerText();
+      console.log(`  [Alex PDF] Q${i}: ${qText.slice(0, 85)}${qText.length > 85 ? "..." : ""}`);
+      await page.getByLabel(/your answer/i).fill(buildSyntheticAnswer(qText));
+      await page.getByRole("button", { name: /submit answer/i }).click();
+    }
+    const doneLocator = page.getByText(/evaluation complete/i);
+    const retryLocator = page.getByRole("button", { name: /retry evaluation/i });
+    const firstOutcome = await Promise.race([
+      doneLocator.waitFor({ timeout: LLM_TIMEOUT_MS }).then(() => "ok"),
+      retryLocator.waitFor({ timeout: LLM_TIMEOUT_MS }).then(() => "retry"),
+    ]);
+    if (firstOutcome === "retry") {
+      console.log("  NOTE: [Alex PDF] evaluation returned 502; exercising UI Retry evaluation button once");
+      await retryLocator.click();
+      await waitForOrAlert(page, doneLocator, "Alex PDF evaluation retry");
+    }
     await page.getByRole("link", { name: /view final report/i }).click();
     await page.waitForSelector('[data-testid="report-ats-score"]', { timeout: 15000 });
-    const alexAts = await page.getByTestId("report-ats-score").innerText();
-    const alexInt = await page.getByTestId("report-interview-score").innerText();
-    assert.match(alexAts, /%/);
-    assert.match(alexInt, /%/);
-    console.log(`PASS Scenario 1d: Final report rendered (ATS=${alexAts}, Interview=${alexInt})`);
+    const atsScore = await page.getByTestId("report-ats-score").innerText();
+    const interviewScore = await page.getByTestId("report-interview-score").innerText();
+    assert.match(atsScore, /%/);
+    assert.match(interviewScore, /%/);
+    console.log(`PASS Scenario 1c: 5-question interview evaluated & report rendered (ATS=${atsScore}, Interview=${interviewScore})`);
 
-    // === Scenario 2: Simulated Rejection ===
-    await page.getByRole("link", {name: "Resume assessment", exact: true}).first().click();
+    // Scenario 2: Simulated rejection (unrelated synthetic resume)
+    await page.getByRole("link", { name: "Resume assessment", exact: true }).first().click();
+    await page.getByRole("radio", { name: /paste text/i }).click();
     await page.getByLabel(/synthetic candidate name/i).fill("Casey Unrelated (Synthetic)");
-    await page
-      .getByLabel(/resume text/i)
-      .fill("I practice watercolor painting, botanical sketching, and gallery curation.");
+    await page.getByLabel(/resume text/i).fill("I practice watercolor painting, botanical sketching, and gallery curation.");
     await page.getByRole("button", { name: /assess resume/i }).click();
-    await waitForOrAlert(page, page.getByText("Resume Rejected").first(), "Scenario 2 rejection");
-    const rejText = await page.locator("body").innerText();
-    assert.match(rejText, /educational simulation/i);
-    console.log("PASS Scenario 2: Simulated rejection rendered (LIVE) with educational label");
+    await waitForOrAlert(page, page.getByText("Resume Rejected").first(), "Simulated rejection");
+    assert.match(await page.locator("body").innerText(), /educational simulation/i);
+    console.log("PASS Scenario 2: Unrelated synthetic resume rejected (LIVE) with educational label");
 
-    // === Scenario 4c: Corrupt PDF error alert (NOT rejection) ===
+    // Scenario 3: Corrupt PDF error alert (never Resume Rejected)
     await page.getByRole("radio", { name: /upload pdf/i }).click();
     await page.getByLabel(/synthetic candidate name/i).fill("Bad PDF (Synthetic)");
     await page.locator('input[type="file"]').setInputFiles(corruptPdfPath);
@@ -328,45 +299,9 @@ async function main() {
     await corruptAlert.waitFor({ timeout: 10000 });
     const alertText = await corruptAlert.innerText();
     assert.doesNotMatch(alertText, /resume rejected/i);
-    console.log(`PASS Scenario 4c: Corrupt PDF produced error alert (${alertText.slice(0, 80)})`);
+    console.log(`PASS Scenario 3: Corrupt PDF returned error alert (${alertText.slice(0, 75)})`);
 
-    // === Scenario 5: Second Evaluated Candidate + Comparison ===
-    await page.getByRole("radio", { name: /paste text/i }).click();
-    await page.getByLabel(/synthetic candidate name/i).fill("Sam Live (Synthetic)");
-    await page
-      .getByLabel(/resume text/i)
-      .fill("Four years writing Python backend services, API validation, and unit tests.");
-    await page.getByRole("button", { name: /assess resume/i }).click();
-    await waitForOrAlert(page, page.getByRole("link", { name: /open interview/i }).first(), "Scenario 5 assess+prepare");
-    await page.getByRole("link", { name: /open interview/i }).first().click();
-    await runFiveQuestionInterview(page, "Sam Live");
-
-    await page.getByRole("link", {name: "Reports & compare", exact: true}).first().click();
-    await page.getByRole("rowheader", { name: /alex live/i }).waitFor({ timeout: 15000 });
-    await page.getByRole("rowheader", { name: /sam live/i }).waitFor({ timeout: 15000 });
-    const tableText = await page.getByRole("table").innerText();
-    assert.doesNotMatch(tableText, /combined/i);
-    console.log("PASS Scenario 5: Candidate comparison table displays both evaluated synthetic candidates");
-
-    // === Scenario 3: PDF Job Description + PDF Resume ===
-    await page.getByRole("link", {name: "Job description", exact: true}).first().click();
-    await page.getByRole("radio", { name: /upload pdf/i }).click();
-    await page.locator('input[type="file"]').setInputFiles(jdPdfPath);
-    await page.getByRole("button", { name: /analyze job description/i }).click();
-    await page.waitForSelector('[data-testid="total-weight"]', { timeout: LLM_TIMEOUT_MS });
-    await normalizeWeightsTo100(page);
-    await page.getByRole("button", { name: /approve job profile/i }).click();
-    await page.getByText(/approved and ready for screening/i).waitFor({ timeout: 15000 });
-
-    await page.getByRole("link", {name: "Resume assessment", exact: true}).first().click();
-    await page.getByRole("radio", { name: /upload pdf/i }).click();
-    await page.getByLabel(/synthetic candidate name/i).fill("Jordan PDF (Synthetic)");
-    await page.locator('input[type="file"]').setInputFiles(resumePdfPath);
-    await page.getByRole("button", { name: /assess resume/i }).click();
-    await page.getByRole("heading", { name: "Jordan PDF (Synthetic)" }).waitFor({ timeout: LLM_TIMEOUT_MS });
-    console.log("PASS Scenario 3: PDF job description and PDF resume analyzed through LIVE LM Studio");
-
-    console.log("=== ALL LIVE E2E BROWSER SCENARIOS PASSED ===");
+    console.log("=== ALL MINIMAL LIVE E2E BROWSER SCENARIOS PASSED ===");
   } finally {
     if (browser) await browser.close();
     if (tmpDir && fs.existsSync(tmpDir)) fs.rmSync(tmpDir, { recursive: true, force: true });

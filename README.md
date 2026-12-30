@@ -205,8 +205,14 @@ Never place model API keys in `NEXT_PUBLIC_*` variables.
 ### 4. Tests and live evaluations
 
 ```bash
-# Full backend, API, and security test suite
+# Full backend, API, security, and deterministic BDD test suite
 .venv/bin/python -m pytest -v
+
+# Deterministic pytest-bdd business acceptance suite only (@live skipped by default)
+.venv/bin/python -m pytest tests/bdd -v
+
+# Live LM Studio pytest-bdd end-to-end communication scenario
+HR_AGENT_RUN_LIVE_TESTS=true .venv/bin/python -m pytest tests/bdd -m live -v
 
 # Frontend lint, typecheck, unit tests, and production build
 cd web && npm run lint && npm run typecheck && npm test && npm run build

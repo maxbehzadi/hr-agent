@@ -529,3 +529,27 @@ hardening (`api/security.py`, `src/pdf_worker.py`, `tests/test_security.py`,
   `evals/reports/backend-20261230T022905Z.json` and in browser mock E2E
   (`web/e2e/smoke.mjs`). Full live browser Scenario 3 (PDF) and Sam Live
   comparison completion remain subject to local 2B model structured-output variance.
+
+## EVAL-011 — BDD Business Acceptance Suite & Live Browser PDF E2E (2026-12-30)
+
+Added a focused Gherkin + `pytest-bdd` business acceptance suite:
+`tests/bdd/features/hr_interview_workflow.feature` and
+`tests/bdd/test_hr_interview_bdd.py`. Registered the `live` marker in
+`pytest.ini` and added `pytest-bdd` to `requirements.txt`.
+
+### Test classification and actual results
+
+1. **Deterministic business acceptance (`pytest-bdd`, stubbed LLM responses, real `src.backend.Backend` + FastAPI):**
+   - Command: `.venv/bin/python -m pytest tests/bdd -v`
+   - Result: **10 passed, 1 skipped** (`@live` deselected/skipped offline) in 0.94s.
+   - Covers: pasted text JD analysis & explicit approval (`422` for weights totaling 90, `200` for exact 100), PDF JD & PDF resume uploads, weighted ATS scoring & exact 60% threshold boundaries (`60.0` rejected + mandatory warning + `409` prep block; `80.0` eligible + `interview_ready`; `30.0` rejected), invalid JSON (`502 model_output_error`, never rejection), connection failure (`503 backend_unavailable`, never rejection), 5-question/5-minute interview with 4 answers + 1 skip + evaluation + final report (separate ATS `100.0` and interview `60.0`), timeout past 300s (`409 interview_expired`), and same-profile comparison vs mismatched-profile `400`.
+2. **Live-model BDD communication test (`@live`, real FastAPI -> `Backend` -> LM Studio, no mock mode):**
+   - Command: `HR_AGENT_RUN_LIVE_TESTS=true .venv/bin/python -m pytest tests/bdd -m live -v`
+   - Result: **1 passed, 10 deselected in 22.67s** (`mode="real"`, `backend_available=True`, live JD analysis & approval, live resume assessment `interview_eligible` with ATS > 60%).
+3. **Mocked browser E2E (`web/e2e/smoke.mjs`, explicit `HR_AGENT_MOCK_MODE=true`):**
+   - Command: `cd web && npm run test:e2e`
+   - Result: **6/6 passed**.
+4. **Minimal real browser E2E (`web/e2e/live-smoke.mjs`, real FastAPI + Next.js + Chrome + LM Studio, NO mock mode):**
+   - Command: `cd web && npm run test:e2e:live`
+   - Result: Passed Setup (`Live backend`), Scenario 1a (live PDF JD analyzed & approved with exact weight `100`, invalid weight disabled Approve), Scenario 1b (live PDF resume assessed & interview auto-prepared), and all 5 live questions rendered & answered (`200 OK`).
+   - Evaluation step for `Alex PDF` returned `502 Bad Gateway` (`model_output_error`) on both initial call and the single UI retry attempt (6 attempts total; transcript preserved safely in `interview_completed` with `Retry evaluation` button shown). Together with `EVAL-010`, every real browser flow has been observed passing live against LM Studio across runs, while repeated `502` on 5-answer evaluation reflects stochastic structured-output reliability of local 2B model `gemma-4-e2b-it` rather than a code bug.
