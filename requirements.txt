@@ -1,8 +1,9 @@
 openai
 python-dotenv
 pytest
+pydantic>=2,<3
+pypdf
 fastapi
 uvicorn[standard]
 python-multipart
 httpx
-pypdf

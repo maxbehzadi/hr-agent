@@ -1,0 +1,5 @@
+{
+  "results": [],
+  "raw_output": "```json\n{\n  \"requirements\": [\n    {\n      \"requirement_id\": \"93933bce-8e62-47e8-b3d9-297daf6df93a\",\n      \"status\": \"no_evidence\",\n      \"evidence\": null,\n      \"explanation\": \"No evidence found in the provided resume.\"\n    }\n  ]\n}\n``````json\n{\n  \"requirements\": [\n    {\n      \"requirement_id\": \"93933bce-8e62-47e8-b3d9-297daf6df93a\",\n      \"status\": \"matched\",\n      \"evidence\": \"I built Python services for three years, with automated tests and input validation.\",\n      \"explanation\": \"The candidate has direct experience building Python services.\"\n    }\n  ]\n}\n``````json\n{\n  \"requirements\": [\n    {\n      \"requirement_id\": \"93933bce-8e62-47e8-b3d9-297daf6df93a\",\n      \"status\": \"matched\",\n      \"evidence\": \"I built Python services for three years, with automated tests and input validation.\",\n      \"explanation\": \"The resume explicitly states that the candidate built Python services.\"\n    }\n  ]\n}\n```",
+  "error_type": "ModelOutputError"
+}

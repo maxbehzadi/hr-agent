@@ -9,18 +9,18 @@ class OpenAIClient:
     def __init__(self):
         load_dotenv()
 
-        base_url = os.getenv("GEMINI_BASE_URL")
-        api_key = os.getenv("GEMINI_API_KEY")
-        model = os.getenv("GEMINI_MODEL")
+        base_url = os.getenv("OPENAI_BASE_URL") or os.getenv("GEMINI_BASE_URL")
+        api_key = os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY") or "lm-studio"
+        model = os.getenv("OPENAI_MODEL") or os.getenv("GEMINI_MODEL")
 
         if not base_url or not base_url.strip():
-            raise ValueError("GEMINI_BASE_URL is missing")
+            raise ValueError("OPENAI_BASE_URL (or GEMINI_BASE_URL) is missing")
 
         if not api_key or not api_key.strip():
-            raise ValueError("GEMINI_API_KEY is missing")
+            raise ValueError("API key must not be whitespace")
 
         if not model or not model.strip():
-            raise ValueError("GEMINI_MODEL is missing")
+            raise ValueError("OPENAI_MODEL (or GEMINI_MODEL) is missing")
 
         self.model = model.strip()
 

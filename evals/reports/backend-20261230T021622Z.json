@@ -1,0 +1,408 @@
+{
+  "created_at": "20261230T021622Z",
+  "status": "PASS",
+  "results": [
+    {
+      "feature": "job analysis from PDF",
+      "status": "PASS",
+      "output": {
+        "job_id": "7785a1e5-20e2-4c04-8f52-f07395ee9252",
+        "version": 1,
+        "job_title": "Python Developer",
+        "requirements": [
+          {
+            "requirement_id": "0f62b28b-088d-4127-8d32-9a1a2fce3335",
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Python is required."
+          }
+        ],
+        "approval_status": "draft",
+        "created_at": "2026-12-30T02:17:03.499728Z",
+        "approved_at": null
+      },
+      "raw_model_text": "{\"job_title\": \"Python Developer\", \"requirements\": [\n    {\n      \"original_text\": \"Python is required.\",\n      \"skill_name\": \"Python\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Python is required.\"\n    }\n  ]\n}"
+    },
+    {
+      "feature": "explicit synthetic reviewer approval",
+      "status": "PASS",
+      "output": {
+        "job_id": "7785a1e5-20e2-4c04-8f52-f07395ee9252",
+        "version": 1,
+        "job_title": "Python Developer",
+        "requirements": [
+          {
+            "requirement_id": "0f62b28b-088d-4127-8d32-9a1a2fce3335",
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 100.0,
+            "supporting_evidence": "Python is required."
+          }
+        ],
+        "approval_status": "approved",
+        "created_at": "2026-12-30T02:17:03.499728Z",
+        "approved_at": "2026-12-30T02:17:03.500628Z"
+      },
+      "raw_model_text": ""
+    },
+    {
+      "feature": "resume evidence from PDF",
+      "status": "PASS",
+      "output": {
+        "candidate_id": "2d4dbf27-2379-4743-948b-3a24d6fd0af5",
+        "candidate_name": "Synthetic Demo",
+        "synthetic": true,
+        "job_id": "7785a1e5-20e2-4c04-8f52-f07395ee9252",
+        "profile_version": 1,
+        "ats_score": 100.0,
+        "status": "interview_eligible",
+        "requirements": [
+          {
+            "requirement_id": "0f62b28b-088d-4127-8d32-9a1a2fce3335",
+            "status": "matched",
+            "evidence": "I built Python services for three years, with automated tests and input validation.",
+            "explanation": "The resume confirms the candidate built services using Python."
+          }
+        ],
+        "mandatory_warnings": [],
+        "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+      },
+      "raw_model_text": "{\"requirements\":[{\"requirement_id\":\"0f62b28b-088d-4127-8d32-9a1a2fce3335\",\"status\":\"matched\",\"evidence\":\"I built Python services for three years, with automated tests and input validation.\",\"explanation\":\"The resume confirms the candidate built services using Python.\"}]}"
+    },
+    {
+      "feature": "interview preparation",
+      "status": "PASS",
+      "output": {
+        "session_id": "af7092db-d715-4ecf-a28c-bcdb866c4291",
+        "status": "interview_ready"
+      },
+      "raw_model_text": "{\"items\":[\"Explain the difference between list comprehensions and traditional for loops in Python.\",\"Describe the process of reading and parsing a simple CSV file using Python's built-in csv module.\",\"Write the structure for a basic Bank Account class, including methods for deposit and withdrawal.\",\"Identify a potential time complexity issue in a simple script and propose one refactoring solution.\",\"Explain the concept of Python decorators and provide a brief practical example of their use.\"]}{\"items\":[\"Considering your experience building services, explain the performance and readability benefits of using list comprehensions over traditional for loops in Python.\",\"Describe the step-by-step process of reading and robustly parsing a simple CSV file using Python's built-in csv module.\",\"Outline the essential structure, including methods, needed for a basic Bank Account class that handles deposits and withdrawals.\",\"When analyzing a simple script, how do you identify a potential time complexity bottleneck and what is one effective refactoring solution you would propose?\",\"Explain the concept of Python decorators and provide a brief, practical example illustrating how they can modify function behavior.\"]}"
+    },
+    {
+      "feature": "five submitted answers",
+      "status": "PASS",
+      "output": [
+        {
+          "question_id": "ed6c1ff0-56f0-4898-83fd-eae62f6dd59c",
+          "text": "Considering your experience building services, explain the performance and readability benefits of using list comprehensions over traditional for loops in Python."
+        },
+        {
+          "question_id": "a6fa15c0-ffb0-4ce0-9122-16f72dbfbf9b",
+          "text": "Describe the step-by-step process of reading and robustly parsing a simple CSV file using Python's built-in csv module."
+        },
+        {
+          "question_id": "bb1848ac-c416-4257-99d5-187663563479",
+          "text": "Outline the essential structure, including methods, needed for a basic Bank Account class that handles deposits and withdrawals."
+        },
+        {
+          "question_id": "19a4f851-d34b-4b93-b0db-96a1eac4bb3d",
+          "text": "When analyzing a simple script, how do you identify a potential time complexity bottleneck and what is one effective refactoring solution you would propose?"
+        },
+        {
+          "question_id": "9708bdb5-6cf4-4730-9849-77c862cfc091",
+          "text": "Explain the concept of Python decorators and provide a brief, practical example illustrating how they can modify function behavior."
+        }
+      ],
+      "raw_model_text": ""
+    },
+    {
+      "feature": "interview answer evaluation",
+      "status": "PASS",
+      "output": {
+        "assessment": {
+          "candidate_id": "2d4dbf27-2379-4743-948b-3a24d6fd0af5",
+          "candidate_name": "Synthetic Demo",
+          "synthetic": true,
+          "job_id": "7785a1e5-20e2-4c04-8f52-f07395ee9252",
+          "profile_version": 1,
+          "ats_score": 100.0,
+          "status": "interview_eligible",
+          "requirements": [
+            {
+              "requirement_id": "0f62b28b-088d-4127-8d32-9a1a2fce3335",
+              "status": "matched",
+              "evidence": "I built Python services for three years, with automated tests and input validation.",
+              "explanation": "The resume confirms the candidate built services using Python."
+            }
+          ],
+          "mandatory_warnings": [],
+          "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+        },
+        "session_id": "af7092db-d715-4ecf-a28c-bcdb866c4291",
+        "transcript": [
+          {
+            "question_id": "ed6c1ff0-56f0-4898-83fd-eae62f6dd59c",
+            "question": "Considering your experience building services, explain the performance and readability benefits of using list comprehensions over traditional for loops in Python.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "a6fa15c0-ffb0-4ce0-9122-16f72dbfbf9b",
+            "question": "Describe the step-by-step process of reading and robustly parsing a simple CSV file using Python's built-in csv module.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "bb1848ac-c416-4257-99d5-187663563479",
+            "question": "Outline the essential structure, including methods, needed for a basic Bank Account class that handles deposits and withdrawals.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "19a4f851-d34b-4b93-b0db-96a1eac4bb3d",
+            "question": "When analyzing a simple script, how do you identify a potential time complexity bottleneck and what is one effective refactoring solution you would propose?",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "9708bdb5-6cf4-4730-9849-77c862cfc091",
+            "question": "Explain the concept of Python decorators and provide a brief, practical example illustrating how they can modify function behavior.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          }
+        ],
+        "answer_evaluations": [
+          {
+            "question_id": "ed6c1ff0-56f0-4898-83fd-eae62f6dd59c",
+            "score": 0,
+            "justification": "The answer provided describes validation and testing processes, which are irrelevant to explaining the performance and readability benefits of list comprehensions over traditional for loops in Python.",
+            "strengths": [],
+            "missing_elements": [
+              "Explanation of list comprehension syntax and conceptual benefits (e.g., conciseness, speed)."
+            ]
+          },
+          {
+            "question_id": "a6fa15c0-ffb0-4ce0-9122-16f72dbfbf9b",
+            "score": 0,
+            "justification": "The answer provides generic testing advice and does not describe the step-by-step process for reading and parsing a CSV file using Python's built-in csv module.",
+            "strengths": [],
+            "missing_elements": [
+              "Steps involving `csv.reader` or `csv.DictReader`, handling delimiters, quoting, and iteration logic."
+            ]
+          },
+          {
+            "question_id": "bb1848ac-c416-4257-99d5-187663563479",
+            "score": 0,
+            "justification": "The answer does not outline the essential structure, methods, or necessary components for a basic Bank Account class.",
+            "strengths": [],
+            "missing_elements": [
+              "Class structure (e.g., `__init__`), methods for deposit and withdrawal, and necessary attributes (balance)."
+            ]
+          },
+          {
+            "question_id": "19a4f851-d34b-4b93-b0db-96a1eac4bb3d",
+            "score": 0,
+            "justification": "The answer fails to address the technical aspects of identifying time complexity bottlenecks or proposing specific refactoring solutions for a script.",
+            "strengths": [],
+            "missing_elements": [
+              "Concepts like Big O notation, identifying nested loops or inefficient data structure access, and concrete refactoring suggestions (e.g., using better algorithms)."
+            ]
+          },
+          {
+            "question_id": "9708bdb5-6cf4-4730-9849-77c862cfc091",
+            "score": 0,
+            "justification": "The answer does not explain the concept of Python decorators or provide any practical example of how they can modify function behavior.",
+            "strengths": [],
+            "missing_elements": [
+              "Definition of decorators, how they wrap functions, and a clear, working code example demonstrating behavior modification (e.g., logging, timing, or access control)."
+            ]
+          }
+        ],
+        "interview_score": 0.0,
+        "technical_strengths": [],
+        "technical_weaknesses": [
+          "Explanation of list comprehension syntax and conceptual benefits (e.g., conciseness, speed).",
+          "Steps involving `csv.reader` or `csv.DictReader`, handling delimiters, quoting, and iteration logic.",
+          "Class structure (e.g., `__init__`), methods for deposit and withdrawal, and necessary attributes (balance).",
+          "Concepts like Big O notation, identifying nested loops or inefficient data structure access, and concrete refactoring suggestions (e.g., using better algorithms).",
+          "Definition of decorators, how they wrap functions, and a clear, working code example demonstrating behavior modification (e.g., logging, timing, or access control)."
+        ],
+        "status": "evaluated"
+      },
+      "raw_model_text": "{\"answers\":[{\"question_id\":\"ed6c1ff0-56f0-4898-83fd-eae62f6dd59c\",\"score\":0,\"justification\":\"The answer provided describes validation and testing processes, which are irrelevant to explaining the performance and readability benefits of list comprehensions over traditional for loops in Python.\",\"strengths\":[],\"missing_elements\":[\"Explanation of list comprehension syntax and conceptual benefits (e.g., conciseness, speed).\"]}, {\"question_id\":\"a6fa15c0-ffb0-4ce0-9122-16f72dbfbf9b\",\"score\":0,\"justification\":\"The answer provides generic testing advice and does not describe the step-by-step process for reading and parsing a CSV file using Python's built-in csv module.\",\"strengths\":[],\"missing_elements\":[\"Steps involving `csv.reader` or `csv.DictReader`, handling delimiters, quoting, and iteration logic.\"]}, {\"question_id\":\"bb1848ac-c416-4257-99d5-187663563479\",\"score\":0,\"justification\":\"The answer does not outline the essential structure, methods, or necessary components for a basic Bank Account class.\",\"strengths\":[],\"missing_elements\":[\"Class structure (e.g., `__init__`), methods for deposit and withdrawal, and necessary attributes (balance).\"]}, {\"question_id\":\"19a4f851-d34b-4b93-b0db-96a1eac4bb3d\",\"score\":0,\"justification\":\"The answer fails to address the technical aspects of identifying time complexity bottlenecks or proposing specific refactoring solutions for a script.\",\"strengths\":[],\"missing_elements\":[\"Concepts like Big O notation, identifying nested loops or inefficient data structure access, and concrete refactoring suggestions (e.g., using better algorithms).\"]}, {\"question_id\":\"9708bdb5-6cf4-4730-9849-77c862cfc091\",\"score\":0,\"justification\":\"The answer does not explain the concept of Python decorators or provide any practical example of how they can modify function behavior.\",\"strengths\":[],\"missing_elements\":[\"Definition of decorators, how they wrap functions, and a clear, working code example demonstrating behavior modification (e.g., logging, timing, or access control).\"]}]}"
+    },
+    {
+      "feature": "final report",
+      "status": "PASS",
+      "output": {
+        "assessment": {
+          "candidate_id": "2d4dbf27-2379-4743-948b-3a24d6fd0af5",
+          "candidate_name": "Synthetic Demo",
+          "synthetic": true,
+          "job_id": "7785a1e5-20e2-4c04-8f52-f07395ee9252",
+          "profile_version": 1,
+          "ats_score": 100.0,
+          "status": "interview_eligible",
+          "requirements": [
+            {
+              "requirement_id": "0f62b28b-088d-4127-8d32-9a1a2fce3335",
+              "status": "matched",
+              "evidence": "I built Python services for three years, with automated tests and input validation.",
+              "explanation": "The resume confirms the candidate built services using Python."
+            }
+          ],
+          "mandatory_warnings": [],
+          "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+        },
+        "session_id": "af7092db-d715-4ecf-a28c-bcdb866c4291",
+        "transcript": [
+          {
+            "question_id": "ed6c1ff0-56f0-4898-83fd-eae62f6dd59c",
+            "question": "Considering your experience building services, explain the performance and readability benefits of using list comprehensions over traditional for loops in Python.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "a6fa15c0-ffb0-4ce0-9122-16f72dbfbf9b",
+            "question": "Describe the step-by-step process of reading and robustly parsing a simple CSV file using Python's built-in csv module.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "bb1848ac-c416-4257-99d5-187663563479",
+            "question": "Outline the essential structure, including methods, needed for a basic Bank Account class that handles deposits and withdrawals.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "19a4f851-d34b-4b93-b0db-96a1eac4bb3d",
+            "question": "When analyzing a simple script, how do you identify a potential time complexity bottleneck and what is one effective refactoring solution you would propose?",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "9708bdb5-6cf4-4730-9849-77c862cfc091",
+            "question": "Explain the concept of Python decorators and provide a brief, practical example illustrating how they can modify function behavior.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          }
+        ],
+        "answer_evaluations": [
+          {
+            "question_id": "ed6c1ff0-56f0-4898-83fd-eae62f6dd59c",
+            "score": 0,
+            "justification": "The answer provided describes validation and testing processes, which are irrelevant to explaining the performance and readability benefits of list comprehensions over traditional for loops in Python.",
+            "strengths": [],
+            "missing_elements": [
+              "Explanation of list comprehension syntax and conceptual benefits (e.g., conciseness, speed)."
+            ]
+          },
+          {
+            "question_id": "a6fa15c0-ffb0-4ce0-9122-16f72dbfbf9b",
+            "score": 0,
+            "justification": "The answer provides generic testing advice and does not describe the step-by-step process for reading and parsing a CSV file using Python's built-in csv module.",
+            "strengths": [],
+            "missing_elements": [
+              "Steps involving `csv.reader` or `csv.DictReader`, handling delimiters, quoting, and iteration logic."
+            ]
+          },
+          {
+            "question_id": "bb1848ac-c416-4257-99d5-187663563479",
+            "score": 0,
+            "justification": "The answer does not outline the essential structure, methods, or necessary components for a basic Bank Account class.",
+            "strengths": [],
+            "missing_elements": [
+              "Class structure (e.g., `__init__`), methods for deposit and withdrawal, and necessary attributes (balance)."
+            ]
+          },
+          {
+            "question_id": "19a4f851-d34b-4b93-b0db-96a1eac4bb3d",
+            "score": 0,
+            "justification": "The answer fails to address the technical aspects of identifying time complexity bottlenecks or proposing specific refactoring solutions for a script.",
+            "strengths": [],
+            "missing_elements": [
+              "Concepts like Big O notation, identifying nested loops or inefficient data structure access, and concrete refactoring suggestions (e.g., using better algorithms)."
+            ]
+          },
+          {
+            "question_id": "9708bdb5-6cf4-4730-9849-77c862cfc091",
+            "score": 0,
+            "justification": "The answer does not explain the concept of Python decorators or provide any practical example of how they can modify function behavior.",
+            "strengths": [],
+            "missing_elements": [
+              "Definition of decorators, how they wrap functions, and a clear, working code example demonstrating behavior modification (e.g., logging, timing, or access control)."
+            ]
+          }
+        ],
+        "interview_score": 0.0,
+        "technical_strengths": [],
+        "technical_weaknesses": [
+          "Explanation of list comprehension syntax and conceptual benefits (e.g., conciseness, speed).",
+          "Steps involving `csv.reader` or `csv.DictReader`, handling delimiters, quoting, and iteration logic.",
+          "Class structure (e.g., `__init__`), methods for deposit and withdrawal, and necessary attributes (balance).",
+          "Concepts like Big O notation, identifying nested loops or inefficient data structure access, and concrete refactoring suggestions (e.g., using better algorithms).",
+          "Definition of decorators, how they wrap functions, and a clear, working code example demonstrating behavior modification (e.g., logging, timing, or access control)."
+        ],
+        "status": "evaluated"
+      },
+      "raw_model_text": ""
+    },
+    {
+      "feature": "simulated rejection with unrelated evidence",
+      "status": "PASS",
+      "output": {
+        "candidate_id": "34fc8e14-8ffd-4973-b35f-691c1c1ff1e8",
+        "candidate_name": "Synthetic Unrelated",
+        "synthetic": true,
+        "job_id": "7785a1e5-20e2-4c04-8f52-f07395ee9252",
+        "profile_version": 1,
+        "ats_score": 0.0,
+        "status": "resume_rejected",
+        "requirements": [
+          {
+            "requirement_id": "0f62b28b-088d-4127-8d32-9a1a2fce3335",
+            "status": "no_evidence",
+            "evidence": null,
+            "explanation": "The job requires Python, but the resume only mentions practicing watercolor painting, providing no evidence of Python skills."
+          }
+        ],
+        "mandatory_warnings": [
+          "Python: no_evidence; evidence incomplete"
+        ],
+        "feedback": "Resume Rejected (simulation). The job requires Python, but the resume only mentions practicing watercolor painting, providing no evidence of Python skills. Missing evidence does not establish a lack of ability."
+      },
+      "raw_model_text": "{\"requirements\":[{\"requirement_id\":\"0f62b28b-088d-4127-8d32-9a1a2fce3335\",\"status\":\"no_evidence\",\"evidence\":null,\"explanation\":\"The job requires Python, but the resume only mentions practicing watercolor painting, providing no evidence of Python skills.\"}]}"
+    },
+    {
+      "feature": "rejection report",
+      "status": "PASS",
+      "output": {
+        "assessment": {
+          "candidate_id": "34fc8e14-8ffd-4973-b35f-691c1c1ff1e8",
+          "candidate_name": "Synthetic Unrelated",
+          "synthetic": true,
+          "job_id": "7785a1e5-20e2-4c04-8f52-f07395ee9252",
+          "profile_version": 1,
+          "ats_score": 0.0,
+          "status": "resume_rejected",
+          "requirements": [
+            {
+              "requirement_id": "0f62b28b-088d-4127-8d32-9a1a2fce3335",
+              "status": "no_evidence",
+              "evidence": null,
+              "explanation": "The job requires Python, but the resume only mentions practicing watercolor painting, providing no evidence of Python skills."
+            }
+          ],
+          "mandatory_warnings": [
+            "Python: no_evidence; evidence incomplete"
+          ],
+          "feedback": "Resume Rejected (simulation). The job requires Python, but the resume only mentions practicing watercolor painting, providing no evidence of Python skills. Missing evidence does not establish a lack of ability."
+        },
+        "session_id": null,
+        "transcript": [],
+        "answer_evaluations": [],
+        "interview_score": null,
+        "technical_strengths": [],
+        "technical_weaknesses": [],
+        "status": "resume_rejected"
+      },
+      "raw_model_text": ""
+    }
+  ],
+  "acceptance": "All stages succeed; direct Python evidence matches; unrelated resume rejected; five distinct oral questions; complete bounded rubric scores. Manual question/rubric review also required."
+}

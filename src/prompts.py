@@ -129,12 +129,12 @@ Analyze the supplied job description and return only a valid JSON object:
   "job_title": "string",
   "requirements": [
     {
-      "original_text": "exact contiguous excerpt copied from the source",
+      "original_text": "complete unchanged source sentence stating the requirement",
       "skill_name": "one concise technical skill or experience area",
       "required_experience_years": null,
       "priority": "mandatory | preferred | unspecified",
       "proposed_weight": 1,
-      "supporting_evidence": "exact contiguous source excerpt that names this skill"
+      "supporting_evidence": "complete unchanged source sentence that names this skill"
     }
   ]
 }
@@ -151,9 +151,12 @@ each skill and use that complete sentence as evidence for each one. If the same
 skill appears in several sentences, emit one requirement object total; do not
 split it into separate daily-use, development, or experience requirements.
 
-For each requirement, copy original_text and supporting_evidence as exact,
-contiguous excerpts from the job description. Evidence must be nonempty and must
-name the skill. Never paraphrase, complete, or infer an evidence excerpt. If an
+For each requirement, copy the complete original source sentence unchanged into
+original_text and supporting_evidence. Reuse that same complete sentence for
+multiple skills when needed. Do not rebuild a sentence for an individual list
+item: this can introduce words that are not in that position in the source.
+Evidence must be nonempty and must name the skill. Never paraphrase, complete,
+or infer an evidence excerpt. If an
 excerpt cannot be copied exactly, do not return that requirement. Do not return
 null evidence. Keep numeric experience duration attached only to the skill it
 explicitly describes; use null when duration is unstated. The duration field is

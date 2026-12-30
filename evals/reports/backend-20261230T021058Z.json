@@ -1,0 +1,82 @@
+{
+  "created_at": "20261230T021058Z",
+  "status": "FAIL",
+  "results": [
+    {
+      "feature": "job analysis from PDF",
+      "status": "PASS",
+      "output": {
+        "job_id": "f7e021c5-93c6-43d2-93f7-4a47e837ec25",
+        "version": 1,
+        "job_title": "Python Developer",
+        "requirements": [
+          {
+            "requirement_id": "c0426145-81ce-4d28-a861-72ef5274a5f2",
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Python is required."
+          }
+        ],
+        "approval_status": "draft",
+        "created_at": "2026-12-30T02:11:33.393108Z",
+        "approved_at": null
+      },
+      "raw_model_text": "{\"job_title\": \"Python Developer\", \"requirements\": [\n    {\n      \"original_text\": \"Python is required.\",\n      \"skill_name\": \"Python\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Python is required.\"\n    }\n  ]\n}"
+    },
+    {
+      "feature": "explicit synthetic reviewer approval",
+      "status": "PASS",
+      "output": {
+        "job_id": "f7e021c5-93c6-43d2-93f7-4a47e837ec25",
+        "version": 1,
+        "job_title": "Python Developer",
+        "requirements": [
+          {
+            "requirement_id": "c0426145-81ce-4d28-a861-72ef5274a5f2",
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 100.0,
+            "supporting_evidence": "Python is required."
+          }
+        ],
+        "approval_status": "approved",
+        "created_at": "2026-12-30T02:11:33.393108Z",
+        "approved_at": "2026-12-30T02:11:33.393645Z"
+      },
+      "raw_model_text": ""
+    },
+    {
+      "feature": "resume evidence from PDF",
+      "status": "PASS",
+      "output": {
+        "candidate_id": "4cf9b676-a835-4721-be0a-1fb38b8107cb",
+        "candidate_name": "Synthetic Demo",
+        "synthetic": true,
+        "job_id": "f7e021c5-93c6-43d2-93f7-4a47e837ec25",
+        "profile_version": 1,
+        "ats_score": 0.0,
+        "status": "resume_rejected",
+        "requirements": [
+          {
+            "requirement_id": "c0426145-81ce-4d28-a861-72ef5274a5f2",
+            "status": "no_evidence",
+            "evidence": null,
+            "explanation": "The resume contains no evidence of Python being used or listed."
+          }
+        ],
+        "mandatory_warnings": [
+          "Python: no_evidence; evidence incomplete"
+        ],
+        "feedback": "Resume Rejected (simulation). The resume contains no evidence of Python being used or listed. Missing evidence does not establish a lack of ability."
+      },
+      "raw_model_text": "{\"requirements\":[{\"requirement_id\":\"c0426145-81ce-4d28-a861-72ef5274a5f2\",\"status\":\"no_evidence\",\"evidence\":null,\"explanation\":\"The resume contains no evidence of Python being used or listed.\"}]}"
+    }
+  ],
+  "acceptance": "All stages succeed; direct Python evidence matches; unrelated resume rejected; five distinct oral questions; complete bounded rubric scores. Manual question/rubric review also required.",
+  "error_type": "ValueError"
+}

@@ -316,3 +316,159 @@ Repeated live runs varied before the final run, with intermediate pass rates
 between 2/7 and 5/7. The final 7/7 result is one observed run with retries, not
 evidence of universal model reliability. More samples are needed to estimate
 consistency.
+
+## EVAL-008 — Backend MVP semantic smoke and deterministic regression
+
+Completed on main on 2026-12-30. Existing Job Analyzer prompts and the historical
+7/7 result remain unchanged; no new extraction optimization was performed.
+The six existing unit failures were fixed by preferring OPENAI_* with GEMINI_*
+fallback, and by testing ResumeScore.score rather than comparing the model to a float.
+The existing .env values were not edited.
+
+New semantic operations use separate structured contracts. An early live smoke
+returned fenced JSON and exhausted validation retries:
+`evals/reports/backend-20261230T014209Z.json`. Raw failing output is preserved.
+The new operations now explicitly require JSON without Markdown and use up to
+three attempts total. No source resume-assessment or Job Analyzer prompt was
+modified. One output-format improvement cycle was used for the new features.
+
+The completed live smoke is saved at
+`evals/reports/backend-20261230T020319Z.json` with raw outputs and all three
+feature results. It ran against the existing LM Studio configuration:
+
+- Resume evidence: the single expected Python requirement was matched with an
+  exact resume excerpt, yielding a Python-calculated ATS score of 100%.
+- Interview preparation: five distinct questions and five shared role tasks
+  were generated. Manual inspection found them relevant to small Python
+  services, with short oral answers rather than lengthy coding assignments.
+- Interview evaluation: five supplied generic answers received scores
+  [1, 0, 0, 0, 1], producing 10% in Python. All IDs, integer bounds, and
+  completeness validated. The transcript was saved before invoking evaluation.
+
+This is one synthetic semantic smoke, not a measured general accuracy benchmark.
+The same generic response was intentionally submitted to all five questions.
+Some testing-related answers may deserve additional conceptual credit; teacher
+calibration and more varied answer examples are still needed. Comparable
+question difficulty and semantic duplication remain human review concerns.
+No LLM judge was introduced. A sandbox-blocked attempt is separately retained
+in `evals/reports/backend-20261230T014103Z.json`.
+
+Final deterministic run: `.venv/bin/python -m pytest -q` — **61 passed**.
+The mocked end-to-end test includes two synthetic candidates, weighted scoring,
+shared tasks, answer/skip progression, deadlines, evaluation, reports, and
+comparison. Additional tests cover job analysis/approval through rejection,
+PDF text extraction and input errors, unknown/duplicate requirement IDs,
+invalid model responses, rubric bounds, interview isolation, and persistent
+role-task reuse after restart. No real five-minute waits are used.
+
+No teacher reference implementation was found in the repository. The task's
+five-question format and 0–4 rubric are used. Sessions/candidates remain in
+memory; profiles, shared tasks, completed transcripts and reports use JSON.
+This backend is intended for a single process; durable active-session recovery,
+multi-worker concurrency, OCR, HTTP routes, and combined rankings are not included.
+
+## EVAL-009 — Final backend MVP review (2026-12-30)
+
+Review performed in the original workspace on main. The existing Job Analyzer
+prompt and historical results are preserved. Fresh Job Analyzer and backend
+semantic runs are recorded below when completed.
+
+Acceptance is defined before assessing new outputs: all seven Job Analyzer
+cases must pass the existing evaluator; the full synthetic smoke must analyze
+and approve a job PDF, match direct resume-PDF evidence, generate five distinct
+oral questions, evaluate five submitted answers with complete IDs and integer
+0–4 scores, generate a report, and reject an unrelated synthetic resume with
+zero evidence. Manual question/rubric review remains necessary; no LLM judge
+or test-specific production answers are introduced.
+
+The first stricter end-to-end live smoke failed:
+`evals/reports/backend-20261230T021058Z.json`. Job PDF extraction, analysis and
+approval succeeded. Resume extraction also succeeded, but the model returned
+no_evidence for the explicit Python resume and Python scored it zero. This
+semantic failure was not counted as a passing smoke or silently repaired.
+
+Inspection found the resume nested in a JSON string inside job_description,
+while the existing client's resume field was empty. The new operations now
+put actual resume text in that dedicated field; the resume prompt identifies
+which field to read. A regression test verifies the exact input boundary.
+This is the first targeted resume improvement cycle in this final review.
+No interview scoring or Job Analyzer prompt was changed.
+
+Other review fixes: report answer-evaluation objects are copied on return,
+matched/partial evidence is required by the schema as well as by the service,
+invalid nonboolean skip values are rejected, and versioned profile saves use
+exclusive creation. Repository loads reject symlink escapes and mismatched
+stored IDs/versions. Configuration error names and the API contract were
+corrected. API/frontend changes made by the integration agent are excluded
+from backend staging.
+
+Fresh Job Analyzer baseline: `evals/reports/job-analysis-20261230T021402Z.json`.
+Result: 6/7 pass, final structure 7/7 valid, precision/recall 14/15 = 93.3%.
+JA-003 repeatedly prepended a word to the AWS evidence, producing a phrase not
+present in the original job description. Validation correctly rejected it.
+Targeted improvement cycle 1: the production prompt now requests complete
+unchanged source sentences in both source fields, reused for multiple skills.
+No expected skill names, experience values, or case-specific answers were added
+and no validator or acceptance criterion was relaxed. The same seven cases are
+rerun below. The failed baseline and every raw attempt are preserved.
+
+Resume-field improvement rerun:
+`evals/reports/backend-20261230T021306Z.json`.
+The same job and resume PDF now yielded the correct matched assessment. The run
+then failed during role-task generation: the model returned five objects instead
+of five strings on all three attempts. Invalid output caused ModelOutputError,
+not an interview or candidate rejection. All actual outputs are retained.
+Interview-preparation improvement cycle 1 now provides a valid literal JSON
+example with exactly five string placeholders, explicitly forbids object items,
+and excludes unlisted third-party frameworks. The same full smoke is rerun.
+No test-specific technical answers were added and schema criteria were retained.
+
+Full live smoke after the resume-field and task-format fixes:
+`evals/reports/backend-20261230T021622Z.json` — **PASS**.
+All nine stages succeeded: job analysis from PDF, explicit synthetic reviewer
+approval, resume evidence from PDF, interview preparation, five submitted
+answers, answer evaluation, final report, unrelated-resume simulated rejection,
+and rejection report. The synthetic direct-evidence resume scored 100% ATS;
+the unrelated watercolor resume scored 0% with no_evidence. Both percentages
+were computed by Python.
+
+Manual review: the five questions address list comprehensions, built-in CSV
+parsing, a basic class, complexity analysis, and decorators. They are distinct,
+role-relevant, short oral questions with no unlisted third-party frameworks or
+missing coding assignments. The identical generic testing answer was off-topic
+for these questions. The model assigned [0, 0, 0, 0, 0], with five explicit,
+question-specific justifications; Python calculated 0% interview. These are
+semantic scores from successful evaluation, not fallbacks for model failures.
+ATS remained 100%. Schema validation checked all IDs, score bounds and coverage.
+The report and transcript include all five actual submitted answers.
+
+The invalid-response scenario is independently covered by mocked tests and by
+the preserved failed live preparation run; neither produces a candidate
+rejection or fabricated zero interview scores. The complete mocked smoke also
+covers two candidates and comparison, while the live smoke covers one completed
+candidate plus one rejected candidate. Timing tests use an injected clock.
+
+Final Job Analyzer rerun after the one sentence-copying improvement:
+`evals/reports/job-analysis-20261230T022312Z.json` — **7/7 PASS**, final
+structured-output validity 7/7, precision 15/15 = 100%, recall 15/15 = 100%.
+The same seven fixtures and existing semantic validators were used. This is
+an observed run with bounded retries, not evidence of universal reliability.
+The runner's legacy prompt_version label is unchanged; the actual evidence
+prompt change is recorded above and in the reviewed source diff.
+
+Final main-workspace unit validation: `.venv/bin/python -m pytest -q` —
+**70 passed** (all backend tests). An earlier combined local run passed 80 tests,
+including 10 integration tests supplied by the other coding agent; those
+integration files are no longer in this workspace. No original six unit
+failures remain. Invalid role-task output,
+provider errors, positive-evidence schema validation, mutable report isolation,
+nonboolean skips, and repository path/identity integrity have regression tests.
+
+Steps 04–10 are implemented and validated within MVP scope. The integration
+contract is docs/API_CONTRACT.md; README contains install/run/test instructions.
+Shared role tasks persist by approved profile version. Active sessions and
+candidate registries remain in memory. Adapters must serialize service calls
+in one process; restart recovery and concurrent workers remain unsupported.
+No critical backend bug remains from this review. Role difficulty and rubric
+calibration still need broader teacher-reviewed examples. No LLM judge,
+combined score, automated real-applicant decision, or HTTP endpoint was added.

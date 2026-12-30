@@ -1,0 +1,168 @@
+{
+  "results": [
+    {
+      "feature": "resume evidence",
+      "output": {
+        "candidate_id": "b51cea1a-924f-4e44-93df-74f8690385a4",
+        "candidate_name": "Synthetic Demo",
+        "synthetic": true,
+        "job_id": "d5f86fc2-84b7-4633-8cd9-1ee1d3ac5e80",
+        "profile_version": 1,
+        "ats_score": 100.0,
+        "status": "interview_eligible",
+        "requirements": [
+          {
+            "requirement_id": "4f0ba4f5-111d-4a91-aa3e-e1d3afd78f8f",
+            "status": "matched",
+            "evidence": "I built Python services for three years, with automated tests and input validation.",
+            "explanation": "The resume explicitly states building Python services."
+          }
+        ],
+        "mandatory_warnings": [],
+        "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+      }
+    },
+    {
+      "feature": "questions",
+      "output": [
+        {
+          "question_id": "1a21509d-f0c8-4bb9-b46d-0a5b709a902f",
+          "text": "Given your experience building Python services, describe the essential steps you take to write a robust Python function that validates user input against a predefined set of rules, specifically focusing on how you design clear and actionable error messages for the end-user."
+        },
+        {
+          "question_id": "f34fe1f3-c04a-4c6d-95d9-92cf85462169",
+          "text": "Explain your process for writing a unit test using a framework like `pytest` for a small data processing module. Detail how you ensure you cover both the successful execution path and all anticipated failure cases."
+        },
+        {
+          "question_id": "50a89a47-1eda-4227-8f6e-ec783672c132",
+          "text": "Outline the basic structure and workflow you follow when building a small, independent Python service that accepts an external input, performs a transformation, and reliably returns a structured result."
+        },
+        {
+          "question_id": "8205dee4-0db5-4396-bd1f-654f9c42fb92",
+          "text": "Discuss the architectural trade-offs you would consider when deciding whether to store small service configuration settings directly within a Python dictionary versus loading that same configuration from an external JSON file in a deployed service environment."
+        },
+        {
+          "question_id": "743d674d-e3cd-45e7-bec0-4164c176816c",
+          "text": "Describe a strategy for implementing robust error handling within a Python service to gracefully manage unexpected runtime issues, such as file not found errors or receiving an input type that violates expectations, ensuring the service remains stable."
+        }
+      ],
+      "note": "Manual relevance and difficulty review required"
+    },
+    {
+      "feature": "answer evaluation",
+      "output": {
+        "assessment": {
+          "candidate_id": "b51cea1a-924f-4e44-93df-74f8690385a4",
+          "candidate_name": "Synthetic Demo",
+          "synthetic": true,
+          "job_id": "d5f86fc2-84b7-4633-8cd9-1ee1d3ac5e80",
+          "profile_version": 1,
+          "ats_score": 100.0,
+          "status": "interview_eligible",
+          "requirements": [
+            {
+              "requirement_id": "4f0ba4f5-111d-4a91-aa3e-e1d3afd78f8f",
+              "status": "matched",
+              "evidence": "I built Python services for three years, with automated tests and input validation.",
+              "explanation": "The resume explicitly states building Python services."
+            }
+          ],
+          "mandatory_warnings": [],
+          "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+        },
+        "session_id": "b0b22fb9-688b-42f0-a82c-f9c3f888b76f",
+        "transcript": [
+          {
+            "question_id": "1a21509d-f0c8-4bb9-b46d-0a5b709a902f",
+            "question": "Given your experience building Python services, describe the essential steps you take to write a robust Python function that validates user input against a predefined set of rules, specifically focusing on how you design clear and actionable error messages for the end-user.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "f34fe1f3-c04a-4c6d-95d9-92cf85462169",
+            "question": "Explain your process for writing a unit test using a framework like `pytest` for a small data processing module. Detail how you ensure you cover both the successful execution path and all anticipated failure cases.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "50a89a47-1eda-4227-8f6e-ec783672c132",
+            "question": "Outline the basic structure and workflow you follow when building a small, independent Python service that accepts an external input, performs a transformation, and reliably returns a structured result.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "8205dee4-0db5-4396-bd1f-654f9c42fb92",
+            "question": "Discuss the architectural trade-offs you would consider when deciding whether to store small service configuration settings directly within a Python dictionary versus loading that same configuration from an external JSON file in a deployed service environment.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          },
+          {
+            "question_id": "743d674d-e3cd-45e7-bec0-4164c176816c",
+            "question": "Describe a strategy for implementing robust error handling within a Python service to gracefully manage unexpected runtime issues, such as file not found errors or receiving an input type that violates expectations, ensuring the service remains stable.",
+            "answer": "I would validate inputs, write automated tests for normal and edge cases, and inspect failures.",
+            "skipped": false
+          }
+        ],
+        "answer_evaluations": [
+          {
+            "question_id": "1a21509d-f0c8-4bb9-b46d-0a5b709a902f",
+            "score": 1,
+            "justification": "The answer correctly identifies validation and testing as steps, but fails to address the critical requirement of designing 'clear and actionable error messages.'",
+            "strengths": [],
+            "missing_elements": [
+              "Specific error message design strategy"
+            ]
+          },
+          {
+            "question_id": "f34fe1f3-c04a-4c6d-95d9-92cf85462169",
+            "score": 0,
+            "justification": "The answer repeats the generic validation statement and fails to explain the process for using a framework like `pytest` or detailing coverage strategies.",
+            "strengths": [],
+            "missing_elements": [
+              "Pytest implementation details and test coverage strategy"
+            ]
+          },
+          {
+            "question_id": "50a89a47-1eda-4227-8f6e-ec783672c132",
+            "score": 0,
+            "justification": "The answer repeats the generic validation statement and provides no outline of the service structure or workflow (accept input, transform, return result).",
+            "strengths": [],
+            "missing_elements": [
+              "Service workflow outline"
+            ]
+          },
+          {
+            "question_id": "8205dee4-0db5-4396-bd1f-654f9c42fb92",
+            "score": 0,
+            "justification": "The answer repeats the generic validation statement and does not discuss the architectural trade-offs between in-memory configuration and external JSON files.",
+            "strengths": [],
+            "missing_elements": [
+              "Configuration trade-off analysis (security, deployment, flexibility)"
+            ]
+          },
+          {
+            "question_id": "743d674d-e3cd-45e7-bec0-4164c176816c",
+            "score": 1,
+            "justification": "The answer suggests validation but provides no concrete strategy for 'gracefully managing unexpected runtime issues' or implementing error handling patterns.",
+            "strengths": [],
+            "missing_elements": [
+              "Specific error handling patterns (try/except, logging, HTTP status codes)"
+            ]
+          }
+        ],
+        "interview_score": 10.0,
+        "technical_strengths": [],
+        "technical_weaknesses": [
+          "Specific error message design strategy",
+          "Pytest implementation details and test coverage strategy",
+          "Service workflow outline",
+          "Configuration trade-off analysis (security, deployment, flexibility)",
+          "Specific error handling patterns (try/except, logging, HTTP status codes)"
+        ],
+        "status": "evaluated"
+      },
+      "note": "Manual rubric calibration required"
+    }
+  ],
+  "raw_output": "{\"requirements\":[{\"requirement_id\":\"4f0ba4f5-111d-4a91-aa3e-e1d3afd78f8f\",\"status\":\"matched\",\"evidence\":\"I built Python services for three years, with automated tests and input validation.\"}}{\"requirements\": [{\"requirement_id\": \"4f0ba4f5-111d-4a91-aa3e-e1d3afd78f8f\", \"status\": \"matched\", \"evidence\": \"I built Python services for three years, with automated tests and input validation.\", \"explanation\": \"The resume explicitly states building Python services.\"}]}{\"items\": [\n    {\"task\": \"Describe the fundamental steps required to set up the basic structure of a small web service using Python, focusing on defining a simple route or endpoint.\"},\n    {\"task\": \"Explain how you would use Python dictionaries or simple JSON structures to define and manage the input configuration data for a new service.\"},\n    {\"task\": \"Outline the process of writing simple unit tests in Python to validate the core business logic of a small service function.\"},\n    {\"task\": \"Detail how to implement basic input validation checks within a service endpoint to ensure incoming data meets required criteria.\"},\n    {\"task\": \"Describe the steps you would take to use a Python library to interact with an external API and correctly process the returned data within your service.\"}\n]}{\"items\": [{\"task\": \"Explain the basic structure of a Python function (definition, parameters, return) and provide a simple example.\", \"description\": \"Focus on the core syntax and execution flow of a function.\"}, {\"task\": \"Outline the steps required to build a small web API endpoint using a Python framework like Flask.\", \"description\": \"Describe the lifecycle of setting up a route and handling a basic HTTP request.\"}, {\"task\": \"Describe how to validate user input within a Python script, focusing on basic data types and conditional logic.\", \"description\": \"Discuss techniques like type checking and conditional statements (if/else) for data integrity.\"}, {\"task\": \"Explain the concept of modularity in Python by describing how to import and use functions from different modules.\", \"description\": \"Detail the mechanism of importing libraries and structuring code across multiple files.\"}, {\"task\": \"Describe the process of using a Python library to perform a common task, such as reading or writing a simple file.\", \"description\": \"Walk through opening, reading/writing, and safely closing a file operation using built-in I/O methods.\"}]}{\"items\": [\n    \"Describe the essential steps to write a Python function that validates user input against a predefined set of rules (e.g., checking if an email address format is correct), focusing on clear error messages.\",\n    \"Explain how you would use a testing framework (like `pytest`) to write a unit test for a small data processing module written in Python, ensuring you cover both successful execution and expected failure cases.\",\n    \"Outline the basic structure and workflow for building a small Python service that accepts an input (like a simple form submission) and performs a transformation, returning a structured result.\",\n    \"Discuss the trade-offs between using a Python dictionary for storing small service configuration settings versus loading that same configuration from an external JSON file in a service environment.\",\n    \"How would you implement robust error handling within a Python service to manage unexpected runtime errors (e.g., file not found or unexpected input types) without causing the entire service to crash?\"\n]}{\"items\":[{\"question\":\"Given your experience building Python services with input validation, walk me through the essential steps you would take to write a robust Python function that validates user input against a specific set of rules, and how you would ensure the resulting error messages are clear and actionable for the end-user?\",\"question\":\"Describe your methodology for writing unit tests using a framework like `pytest` for a small data processing module. Specifically, explain how you would structure tests to cover both successful data processing paths and all expected failure scenarios.\",\"question\":\"When outlining the basic structure for a small Python service that accepts form submissions, detail the standard workflow, including how you would handle the transformation logic and ensure the service returns the structured result correctly.\",\"question\":\"When choosing between using a Python dictionary for storing service configuration settings versus loading that same configuration from an external JSON file, what are the key trade-offs you consider in a production service environment?\",\"question\":\"In the context of maintaining the robustness of the services you have built, how do you implement comprehensive error handling within a Python service to gracefully manage unexpected runtime issues, such as file system errors or unexpected data types, without causing a complete service crash?\"}]}{\"items\": [{\"question\": \"Based on your experience building services with input validation, describe the essential steps you take to write a Python function that validates user input against predefined rules, emphasizing how you ensure the resulting error messages are clear and actionable for the end-user.\"}, {\"question\": \"As you mentioned building automated tests, explain the methodology you would use with a framework like `pytest` to write unit tests for a small Python data processing module, detailing how you would cover both successful execution paths and anticipated failure scenarios.\"}, {\"question\": \"Outline the basic structural workflow required to build a small Python service that accepts input (e.g., a form submission), performs a transformation, and returns a structured result, including the necessary components.\"}, {\"question\": \"When storing service configuration settings, discuss the trade-offs between using a simple Python dictionary versus loading the same settings from an external JSON file in a service environment, specifically concerning deployment flexibility and maintainability.\"}, {\"question\": \"Describe a robust error handling strategy you would implement within a Python service to manage unexpected runtime errors, such as unexpected input types or file system issues, ensuring the service remains stable and doesn't crash.\"}]}{\"items\": [\n    \"Given your experience building Python services, describe the essential steps you take to write a robust Python function that validates user input against a predefined set of rules, specifically focusing on how you design clear and actionable error messages for the end-user.\",\n    \"Explain your process for writing a unit test using a framework like `pytest` for a small data processing module. Detail how you ensure you cover both the successful execution path and all anticipated failure cases.\",\n    \"Outline the basic structure and workflow you follow when building a small, independent Python service that accepts an external input, performs a transformation, and reliably returns a structured result.\",\n    \"Discuss the architectural trade-offs you would consider when deciding whether to store small service configuration settings directly within a Python dictionary versus loading that same configuration from an external JSON file in a deployed service environment.\",\n    \"Describe a strategy for implementing robust error handling within a Python service to gracefully manage unexpected runtime issues, such as file not found errors or receiving an input type that violates expectations, ensuring the service remains stable.\"\n]}{\"answers\":[{\"question_id\":\"1a21509d-f0c8-4bb9-b46d-0a5b709a902f\",\"score\":1,\"justification\":\"The answer mentions validation, testing, and inspection, which are correct concepts, but it lacks any actionable detail on *how* to design robust input validation or create clear, end-user-friendly error messages as requested in the prompt.\"},{\"question_id\":\"f34fe1f3-c04a-4c6d-95d9-92cf85462169\",\"score\":1,\"justification\":\"The answer lists the required steps (validate, test, inspect) but fails to explain the specific process of writing a unit test using `pytest` or how to structure tests to cover both success paths and anticipated failure cases.\"},{\"question_id\":\"50a89a47-1eda-4227-8f6e-ec783672c132\",\"score\":1,\"justification\":\"The answer provides only high-level steps without outlining the basic structure, workflow, or sequence of operations required to build a functional service (input -> transformation -> structured result).\"},{\"question_id\":\"8205dee4-0db5-4396-bd1f-654f9c42fb92\",\"score\":1,\"justification\":\"The answer fails to discuss the architectural trade-offs between storing configuration in a dictionary versus using an external JSON file, offering no analysis or reasoning.\"},{\"question_id\":\"743d674d-e3cd-45e7-bec0-4164c176816c\",\"score\":1,\"justification\":\"The answer mentions error handling as a general step but provides no strategy for implementing robust error handling to manage specific runtime issues (e.g., file not found) while ensuring service stability.\"}]}{\"answers\":[{\"question_id\":\"1a21509d-f0c8-4bb9-b46d-0a5b709a902f\",\"score\":1,\"justification\":\"Only lists basic steps (validate, test, inspect) but fails to address the core requirement of designing clear, actionable error messages for the end-user.\",\"strengths\":[\"Identifies validation and testing as necessary steps.\"],\"missing_elements\":[\"Specific strategy for clear error message design (e.g., using standard HTTP status codes, specific exception messages).\"]},\n{\"question_id\":\"f34fe1f3-c04a-4c6d-95d9-92cf85462169\",\"score\":1,\"justification\":\"This is an identical answer to Q1. It mentions testing but provides no detail on the pytest framework usage, test structure, or how to cover success/failure paths comprehensively.\",\"strengths\":[\"Identifies testing as necessary.\"],\"missing_elements\":[\"Specific structure/workflow for writing pytest tests, including setup, assertions, and handling edge cases for failure scenarios.\"]},\n{\"question_id\":\"50a89a47-1eda-4227-8f6e-ec783672c132\",\"score\":0,\"justification\":\"The answer repeats generic validation/testing steps and entirely misses the required outline of a service workflow (input -> transform -> result).\",\"strengths\":[],\"missing_elements\":[\"Basic structure and workflow for a service lifecycle.\"]},\n{\"question_id\":\"8205dee4-0db5-4396-bd1f-654f9c42fb92\",\"score\":0,\"justification\":\"The answer provides no architectural discussion regarding the trade-offs between in-memory dictionaries and external configuration files.\",\"strengths\":[],\"missing_elements\":[\"Analysis of performance, portability, environment separation, and management overhead related to config storage choices.\"]},\n{\"question_id\":\"743d674d-e3cd-45e7-bec0-4164c176816c\",\"score\":0,\"justification\":\"The answer repeats generic validation/testing steps and does not describe a strategy for robust runtime error handling (e.g., try/except blocks, logging, specific recovery mechanisms).\",\"strengths\":[],\"missing_elements\":[\"Specific error handling strategies (e.g., try/except blocks, logging, graceful degradation, specific exception catching) to ensure service stability.\"}]}{\"answers\":[{\"question_id\":\"1a21509d-f0c8-4bb9-b46d-0a5b709a902f\",\"score\":1,\"justification\":\"The answer correctly identifies validation and testing as steps, but fails to address the critical requirement of designing 'clear and actionable error messages.'\",\"strengths\":[],\"missing_elements\":[\"Specific error message design strategy\"]},\n{\"question_id\":\"f34fe1f3-c04a-4c6d-95d9-92cf85462169\",\"score\":0,\"justification\":\"The answer repeats the generic validation statement and fails to explain the process for using a framework like `pytest` or detailing coverage strategies.\",\"strengths\":[],\"missing_elements\":[\"Pytest implementation details and test coverage strategy\"]},\n{\"question_id\":\"50a89a47-1eda-4227-8f6e-ec783672c132\",\"score\":0,\"justification\":\"The answer repeats the generic validation statement and provides no outline of the service structure or workflow (accept input, transform, return result).\",\"strengths\":[],\"missing_elements\":[\"Service workflow outline\"]},\n{\"question_id\":\"8205dee4-0db5-4396-bd1f-654f9c42fb92\",\"score\":0,\"justification\":\"The answer repeats the generic validation statement and does not discuss the architectural trade-offs between in-memory configuration and external JSON files.\",\"strengths\":[],\"missing_elements\":[\"Configuration trade-off analysis (security, deployment, flexibility)\"]},\n{\"question_id\":\"743d674d-e3cd-45e7-bec0-4164c176816c\",\"score\":1,\"justification\":\"The answer suggests validation but provides no concrete strategy for 'gracefully managing unexpected runtime issues' or implementing error handling patterns.\",\"strengths\":[],\"missing_elements\":[\"Specific error handling patterns (try/except, logging, HTTP status codes)\"]}\n]}"
+}

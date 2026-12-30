@@ -34,4 +34,4 @@ def test_calculate_resume_score(statuses, expected):
         summary="Test assessment",
     )
 
-    assert calculate_resume_score(report) == expected
+    assert calculate_resume_score(report).score == expected
