@@ -80,3 +80,33 @@ Run tests:
 ```bash
 pytest
 ```
+
+## Job Profiles (Task 01)
+
+`analyze_job(client, job_description)` creates a validated draft profile with
+model-proposed requirements and weights. The application generates requirement
+IDs and profile metadata. A reviewer can approve a complete set of priorities
+and weights with `approve_job_profile(...)`; approval requires positive weights
+that sum to 100. `JobRepository` stores immutable JSON versions under
+`data/jobs/<job_id>/vN.json`.
+
+Example:
+
+```python
+from src.client import OpenAIClient
+from src.job_analyzer import analyze_job, approve_job_profile
+from src.job_repository import JobRepository
+
+draft = analyze_job(OpenAIClient(), "Backend Engineer: Python required.")
+weights = {item.requirement_id: 100 for item in draft.requirements}
+priorities = {item.requirement_id: item.priority for item in draft.requirements}
+approved = approve_job_profile(
+    draft, reviewed_weights=weights, reviewed_priorities=priorities
+)
+JobRepository().save(approved)
+```
+
+Live synthetic job-analysis evaluations are separate from unit tests. Run them
+with `.venv/bin/python -m evals.run_job_analysis_evals` after setting the
+`GEMINI_BASE_URL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` variables used by the
+existing OpenAI-compatible client.
