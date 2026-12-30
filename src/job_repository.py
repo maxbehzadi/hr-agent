@@ -25,19 +25,26 @@ class JobRepository:
     def _version_path(self, job_id: str, version: int) -> Path:
         if type(version) is not int or version < 1:
             raise ValueError("Version must be a positive integer")
-        return self._job_dir(job_id) / f"v{version}.json"
+        directory = self._job_dir(job_id)
+        path = directory / f"v{version}.json"
+        if path.resolve().parent != directory:
+            raise ValueError("Invalid profile path")
+        return path
 
     def save(self, profile: JobProfile) -> Path:
+        profile = JobProfile.model_validate(profile.model_dump())
         path = self._version_path(profile.job_id, profile.version)
         path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists():
-            raise FileExistsError(f"Job profile version already exists: {path}")
-        path.write_text(profile.model_dump_json(indent=2), encoding="utf-8")
+        with path.open("x", encoding="utf-8") as output:
+            output.write(profile.model_dump_json(indent=2))
         return path
 
     def load(self, job_id: str, version: int) -> JobProfile:
         path = self._version_path(job_id, version)
-        return JobProfile.model_validate_json(path.read_text(encoding="utf-8"))
+        profile = JobProfile.model_validate_json(path.read_text(encoding="utf-8"))
+        if profile.job_id != job_id or profile.version != version:
+            raise ValueError("Stored profile identity does not match the requested version")
+        return profile
 
     def load_latest(self, job_id: str) -> JobProfile:
         directory = self._job_dir(job_id)

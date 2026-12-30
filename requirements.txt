@@ -1,3 +1,6 @@
 openai
 python-dotenv
 pytest
+pypdf
+
+pydantic>=2,<3

@@ -84,3 +84,55 @@ class JobAnalysisResult(BaseModel):
 
     job_title: str = Field(min_length=1)
     requirements: list[JobAnalysisRequirement] = Field(min_length=1)
+
+
+class SkillAssessment(BaseModel):
+    requirement_id: str
+    status: Literal['matched', 'partial', 'no_evidence']
+    evidence: str | None
+    explanation: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_evidence(self):
+        if self.evidence is not None and not self.evidence.strip():
+            raise ValueError('Evidence must be nonempty or null')
+        if self.status != 'no_evidence' and self.evidence is None:
+            raise ValueError('Matched or partial assessments require evidence')
+        return self
+
+
+class CandidateAssessment(BaseModel):
+    candidate_id: str = Field(default_factory=lambda: str(uuid4()))
+    candidate_name: str = Field(min_length=1)
+    synthetic: Literal[True] = True
+    job_id: str
+    profile_version: int
+    ats_score: float = Field(ge=0, le=100)
+    status: Literal['interview_eligible', 'resume_rejected']
+    requirements: list[SkillAssessment]
+    mandatory_warnings: list[str]
+    feedback: str
+
+
+class InterviewQuestion(BaseModel):
+    question_id: str = Field(default_factory=lambda: str(uuid4()))
+    text: str = Field(min_length=1)
+
+
+class AnswerEvaluation(BaseModel):
+    question_id: str
+    score: int = Field(strict=True, ge=0, le=4)
+    justification: str = Field(min_length=1)
+    strengths: list[str]
+    missing_elements: list[str]
+
+
+class CandidateReport(BaseModel):
+    assessment: CandidateAssessment
+    session_id: str | None = None
+    transcript: list[dict] = Field(default_factory=list)
+    answer_evaluations: list[AnswerEvaluation] = Field(default_factory=list)
+    interview_score: float | None = Field(default=None, ge=0, le=100)
+    technical_strengths: list[str] = Field(default_factory=list)
+    technical_weaknesses: list[str] = Field(default_factory=list)
+    status: Literal['resume_rejected', 'evaluated']

@@ -2,20 +2,20 @@
 
 A homework project for the **AI Agents Course**.
 
-HR Agent automates the initial screening and interviewing workflow for hiring. It analyzes a job description, evaluates a candidate's resume against it, interviews qualified candidates, and generates a structured fit report with a final score.
+HR Agent automates the initial screening and interviewing workflow for hiring. It analyzes a job description, evaluates a candidate's resume against it, interviews qualified candidates, and generates structured educational reports with separate ATS and interview scores.
 
 ## Workflow
 
 1. **Job Description Analysis** — Reads and analyzes the target job description to extract key requirements and skills.
 2. **Resume Analysis & Scoring** — Evaluates and scores the candidate's resume against the job description.
 3. **Screening Threshold** — Candidates whose resume scores **over 60%** advance to the interview stage.
-4. **Agent Interview** — The agent conducts an interview with the candidate by asking **10 questions**.
-5. **Answer Analysis & Report** — The agent analyzes the candidate's answers and produces a final report with an overall fit score (**0–100%**).
+4. **Agent Interview** — The agent conducts an interview with the candidate by asking **five questions within five minutes**.
+5. **Answer Analysis & Report** — The agent analyzes the candidate's answers and produces a final report with separate ATS and interview scores (**0–100%**).
 
-### Example Report
+### Example ATS report (illustrative)
 
 ```text
-85% Fit for the role
+85% ATS simulation score
 Match skills:
 - Skill A
 - Skill B
@@ -33,7 +33,7 @@ Not Match:
 - **LLM Client:** OpenAI Python SDK (`openai`) configured with a custom `OPENAI_BASE_URL`
 - **Testing:** `pytest`
 - **Configuration:** Environment variables (`.env` / `.env.example`)
-- **Input Format:** Plain text documents (`UTF-8`)
+- **Input Format:** UTF-8 text, pasted text, and PDFs with extractable text
 
 ## Project Structure
 
@@ -44,12 +44,12 @@ hr-agent/
 │   ├── resume.txt
 │   ├── empty.txt
 │   └── whitespace.txt
-├── evals/                   # Evaluation files (planned)
+├── evals/                   # Synthetic live evaluations and saved results
 ├── src/
 │   ├── client.py            # OpenAI client initialization
-│   ├── context_builder.py   # Prompt/context assembly (in progress)
+│   ├── context_builder.py   # Prompt/context assembly
 │   ├── document_reader.py   # UTF-8 text document loader
-│   └── prompts.py           # Agent prompt templates (in progress)
+│   └── prompts.py           # Agent prompt templates
 ├── tests/
 │   ├── test_client.py
 │   ├── test_context_builder.py
@@ -62,14 +62,26 @@ hr-agent/
 
 ## Current Status
 
-This project is under active development:
-
-- **Implemented:** Document loading (`src/document_reader.py`) with unit tests (`tests/test_document_reader.py`) and initial OpenAI client setup (`src/client.py`).
-- **In Progress:** Configuration module (`src/config.py`), prompt templates (`src/prompts.py`), context building (`src/context_builder.py`), scoring/interview agent logic, and evaluations (`evals/`).
+The educational backend supports approved versioned job profiles, weighted ATS,
+text/PDF input, five-question timed interviews, rubric evaluation, reports, and
+synthetic candidate comparison. `src.backend.Backend` is the integration service;
+`main.py` retains the earlier resume-assessment CLI for compatibility. No combined
+ATS/interview formula is used.
 
 ## Getting Started
 
-Run the entry point:
+Use Python 3.14 and install backend dependencies:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+Keep the existing `.env` with `OPENAI_BASE_URL`, `OPENAI_MODEL`, and an optional
+`OPENAI_API_KEY` (LM Studio accepts a placeholder without authentication).
+`GEMINI_*` names remain supported as fallbacks. Do not commit `.env`.
+
+Run the legacy entry point:
 
 ```bash
 python main.py
@@ -108,5 +120,43 @@ JobRepository().save(approved)
 
 Live synthetic job-analysis evaluations are separate from unit tests. Run them
 with `.venv/bin/python -m evals.run_job_analysis_evals` after setting the
-`GEMINI_BASE_URL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` variables used by the
-existing OpenAI-compatible client.
+`OPENAI_BASE_URL` and `OPENAI_MODEL` variables used by the existing
+OpenAI-compatible client (with `GEMINI_*` fallback).
+
+## Backend MVP
+
+The callable integration boundary is `src.backend.Backend`; see
+[docs/API_CONTRACT.md](docs/API_CONTRACT.md) for all operations and schemas.
+The backend uses the existing `.env` configuration, preferring `OPENAI_*` and
+falling back to `GEMINI_*`. Missing API keys use the LM Studio placeholder.
+
+```python
+from src.backend import Backend
+from src.client import OpenAIClient
+
+backend = Backend(OpenAIClient())
+draft = backend.analyze_job(text='Python is required.')
+# A human explicitly reviews every weight and priority before approving.
+rid = draft.requirements[0].requirement_id
+job = backend.approve_job(draft, reviewed_weights={rid: 100},
+                         reviewed_priorities={rid: 'mandatory'})
+candidate = backend.assess_resume(job, candidate_name='Synthetic Demo',
+    synthetic=True, text='I built Python services with automated tests.')
+if candidate.status == 'interview_eligible':
+    ready = backend.prepare_interview(candidate.candidate_id, job,
+                                     'Python is required.')
+    state = backend.interviews.start(ready['session_id'])
+    # Present state['current_question']; submit an answer or skip one at a time.
+    while state['status'] == 'interview_in_progress':
+        answer = input(state['current_question']['text'] + '\n')
+        state = backend.interviews.submit(ready['session_id'],
+            state['current_question']['question_id'],
+            answer=answer if answer.strip() else None, skip=not answer.strip())
+    backend.interviews.evaluate(ready['session_id'])
+print(backend.final_report(candidate.candidate_id).model_dump_json(indent=2))
+```
+
+Run deterministic tests: `.venv/bin/python -m pytest`.
+Run synthetic live semantic smoke: `.venv/bin/python -m evals.run_backend_evals`.
+The existing Job Analyzer live evaluation remains separately runnable with
+`.venv/bin/python -m evals.run_job_analysis_evals`.

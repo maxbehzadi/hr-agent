@@ -1,0 +1,87 @@
+{
+  "created_at": "20261230T021306Z",
+  "status": "FAIL",
+  "results": [
+    {
+      "feature": "job analysis from PDF",
+      "status": "PASS",
+      "output": {
+        "job_id": "b653ee14-01e4-4468-9e6c-53891d3f5c24",
+        "version": 1,
+        "job_title": "Python Developer",
+        "requirements": [
+          {
+            "requirement_id": "5223c783-030b-49f1-b2ad-ec08a8763766",
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 1.0,
+            "supporting_evidence": "Python is required."
+          }
+        ],
+        "approval_status": "draft",
+        "created_at": "2026-12-30T02:13:47.089255Z",
+        "approved_at": null
+      },
+      "raw_model_text": "{\n  \"job_title\": \"Python Developer\",\n  \"requirements\": [\n    {\n      \"original_text\": \"Python is required.\",\n      \"skill_name\": \"Python\",\n      \"required_experience_years\": null,\n      \"priority\": \"mandatory\",\n      \"proposed_weight\": 1,\n      \"supporting_evidence\": \"Python is required.\"\n    }\n  ]\n}"
+    },
+    {
+      "feature": "explicit synthetic reviewer approval",
+      "status": "PASS",
+      "output": {
+        "job_id": "b653ee14-01e4-4468-9e6c-53891d3f5c24",
+        "version": 1,
+        "job_title": "Python Developer",
+        "requirements": [
+          {
+            "requirement_id": "5223c783-030b-49f1-b2ad-ec08a8763766",
+            "original_text": "Python is required.",
+            "skill_name": "Python",
+            "required_experience_years": null,
+            "priority": "mandatory",
+            "proposed_weight": 100.0,
+            "supporting_evidence": "Python is required."
+          }
+        ],
+        "approval_status": "approved",
+        "created_at": "2026-12-30T02:13:47.089255Z",
+        "approved_at": "2026-12-30T02:13:47.089967Z"
+      },
+      "raw_model_text": ""
+    },
+    {
+      "feature": "resume evidence from PDF",
+      "status": "PASS",
+      "output": {
+        "candidate_id": "6545b85f-2d6b-484a-9729-0e4dc34be9f8",
+        "candidate_name": "Synthetic Demo",
+        "synthetic": true,
+        "job_id": "b653ee14-01e4-4468-9e6c-53891d3f5c24",
+        "profile_version": 1,
+        "ats_score": 100.0,
+        "status": "interview_eligible",
+        "requirements": [
+          {
+            "requirement_id": "5223c783-030b-49f1-b2ad-ec08a8763766",
+            "status": "matched",
+            "evidence": "I built Python services for three years, with automated tests and input validation.",
+            "explanation": "The candidate explicitly mentions building Python services, satisfying the requirement for Python."
+          }
+        ],
+        "mandatory_warnings": [],
+        "feedback": "Proceed to simulated interview.  Missing evidence does not establish a lack of ability."
+      },
+      "raw_model_text": "{\"requirements\":[{\"requirement_id\":\"5223c783-030b-49f1-b2ad-ec08a8763766\",\"status\":\"matched\",\"evidence\":\"I built Python services for three years, with automated tests and input validation.\",\"explanation\":\"The candidate explicitly mentions building Python services, satisfying the requirement for Python.\"}]}"
+    },
+    {
+      "feature": "interview preparation",
+      "status": "FAIL",
+      "error_type": "ModelOutputError",
+      "raw_model_text": "{\"items\":[{\"task\": \"Explain the concept of Python decorators and provide a real-world example of when you might use them in application development.\", \"difficulty\": \"Intermediate Conceptual\", \"description\": \"Discuss how decorators work syntactically and conceptually, and illustrate a scenario like logging or authentication wrapping a function.\"}, {\"task\": \"Describe the typical workflow for data cleaning and transformation when using the Pandas library in Python. What are three common methods you would employ?\", \"difficulty\": \"Intermediate Practical\", \"description\": \"Detail the steps from loading raw data to producing a clean dataset, focusing on common Pandas operations like handling missing values, merging, or grouping.\"}, {\"task\": \"Compare and contrast synchronous versus asynchronous programming in Python using the `asyncio` library. When would you choose one over the other for a network-bound task?\", \"difficulty\": \"Intermediate Technical\", \"description\": \"Explain the core difference between the two paradigms and provide concrete examples of scenarios where an asynchronous approach offers significant performance benefits over a synchronous one.\"}, {\"task\": \"Discuss the principles of Object-Oriented Programming (OOP) in Python, specifically focusing on the four main pillars: encapsulation, inheritance, polymorphism, and abstraction.\", \"difficulty\": \"Foundational/Intermediate\", \"description\": \"Provide a clear explanation of each OOP pillar with a brief, relevant Python example for each concept.\"}, {\"task\": \"Describe your strategy for writing effective unit tests for a medium-sized Python function. Mention the role of testing frameworks like `unittest` or `pytest` and explain what makes a test 'effective'.\"}]}{\"items\":[{\"task_description\": \"Explain the difference between a list and a tuple in Python, focusing on mutability, and provide a practical scenario where you would choose one over the other.\", \"expected_output_focus\": \"Mutability and use cases (fixed vs. dynamic collections).\"}, {\"task_description\": \"Describe how you would use a Pandas DataFrame to efficiently filter rows based on multiple complex conditions, and explain the concept of boolean indexing.\", \"expected_output_focus\": \"Pandas syntax, filtering logic, and boolean indexing.\"}, {\"task_description\": \"Outline the steps necessary to make an HTTP GET request from a Python script and how you would handle the response status codes (e.g., 200, 404, 500).\", \"expected_output_focus\": \"Using the `requests` library, error handling, and status code interpretation.\"}, {\"task_description\": \"Explain the concept of a class and inheritance in Python, and describe a scenario where you would use inheritance to structure related components.\", \"expected_output_focus\": \"OOP principles, class definition, and the relationship between base and derived classes.\"}, {\"task_description\": \"Discuss how list comprehensions differ from traditional `for` loops, and give an example of when using a list comprehension would make your Python code cleaner and more Pythonic.\"}]}{\"items\": [\n    {\"role\": \"Technical Explainer\", \"task\": \"Explain the concept of list comprehensions in Python and provide a simple use case.\", \"difficulty\": \"Intermediate\", \"support_length_minutes\": 1},\n    {\"role\": \"Script Debugger\", \"task\": \"Debug a short Python script snippet that has a logical error in iterating over a dictionary.\", \"difficulty\": \"Intermediate\", \"support_length_minutes\": 1},\n    {\"role\": \"API Integrator\", \"task\": \"Describe how you would use the 'requests' library to fetch data from a public REST API endpoint.\", \"difficulty\": \"Intermediate\", \"support_length_minutes\": 1},\n    {\"role\": \"Data Cleaner\", \"task\": \"Outline the steps to handle missing values (NaN) in a Pandas DataFrame.\", \"difficulty\": \"Intermediate\", \"support_length_minutes\": 1},\n    {\"role\": \"Code Reviewer\", \"task\": \"Critique a provided Python function for potential performance bottlenecks, suggesting improvements.\", \"difficulty\": \"Intermediate\", \"support_length_minutes\": 1}\n]}"
+    }
+  ],
+  "acceptance": "All stages succeed; direct Python evidence matches; unrelated resume rejected; five distinct oral questions; complete bounded rubric scores. Manual question/rubric review also required.",
+  "error_type": "ModelOutputError",
+  "failure_reason": "Invalid model output after two retries"
+}
