@@ -2,7 +2,7 @@ openai
 python-dotenv
 pytest
 pytest-bdd
-pydantic>=2,<3
+pydantic>=2.14.4,<3
 pypdf
 fastapi
 uvicorn[standard]
