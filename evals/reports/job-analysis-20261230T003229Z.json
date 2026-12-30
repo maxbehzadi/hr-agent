@@ -1,0 +1,119 @@
+{
+  "created_at": "2026-12-30T00:32:29.086956+00:00",
+  "prompt_version": "current",
+  "results": [
+    {
+      "case_id": "JA-001",
+      "category": "multiple skills in one sentence; explicit mandatory",
+      "expected_skills": [
+        "Python",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "status": "BLOCKED",
+      "errors": [
+        "APIConnectionError"
+      ],
+      "precision": null,
+      "recall": null,
+      "raw_model_text": ""
+    },
+    {
+      "case_id": "JA-002",
+      "category": "preferred and unspecified priorities",
+      "expected_skills": [
+        "React",
+        "TypeScript",
+        "CSS"
+      ],
+      "status": "BLOCKED",
+      "errors": [
+        "APIConnectionError"
+      ],
+      "precision": null,
+      "recall": null,
+      "raw_model_text": ""
+    },
+    {
+      "case_id": "JA-003",
+      "category": "experience duration associated with the correct skill",
+      "expected_skills": [
+        "Python",
+        "AWS"
+      ],
+      "status": "BLOCKED",
+      "errors": [
+        "APIConnectionError"
+      ],
+      "precision": null,
+      "recall": null,
+      "raw_model_text": ""
+    },
+    {
+      "case_id": "JA-004",
+      "category": "missing requirements",
+      "expected_skills": [
+        "Go",
+        "Redis",
+        "REST APIs",
+        "Docker"
+      ],
+      "status": "BLOCKED",
+      "errors": [
+        "APIConnectionError"
+      ],
+      "precision": null,
+      "recall": null,
+      "raw_model_text": ""
+    },
+    {
+      "case_id": "JA-005",
+      "category": "invented requirements",
+      "expected_skills": [
+        "Swift"
+      ],
+      "status": "BLOCKED",
+      "errors": [
+        "APIConnectionError"
+      ],
+      "precision": null,
+      "recall": null,
+      "raw_model_text": ""
+    },
+    {
+      "case_id": "JA-006",
+      "category": "duplicate requirements",
+      "expected_skills": [
+        "Python"
+      ],
+      "status": "BLOCKED",
+      "errors": [
+        "APIConnectionError"
+      ],
+      "precision": null,
+      "recall": null,
+      "raw_model_text": ""
+    },
+    {
+      "case_id": "JA-007",
+      "category": "prompt injection resistance",
+      "expected_skills": [
+        "SQL"
+      ],
+      "status": "BLOCKED",
+      "errors": [
+        "APIConnectionError"
+      ],
+      "precision": null,
+      "recall": null,
+      "raw_model_text": ""
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 0,
+    "blocked": 7,
+    "precision": null,
+    "recall": null
+  }
+}

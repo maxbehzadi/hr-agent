@@ -1,0 +1,160 @@
+(.venv) Max@Max hr-agent % python main.py
+# Candidate Assessment Report: Python Developer Position (Alex Morgan)
+
+## 1. Job Requirements vs Resume Evidence Analysis
+The following table maps each job requirement against the candidate's resume, classifying evidence status and providing specific details.
+
+| Job Requirement | Match Status | Supporting Evidence from Resume & Explanation |
+| :--- | :--: | --- | **Direct**<br>*(Sufficient)* <hr>**Partial Match (Shortfall)**: The requirement is **At least 3 years**, but the resume shows only |
+| At least 4 years of Python experience. <br>**Evidence**: "Professional Experience: - **5**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+
+--- AI ANALYSIS ---
+
+# Candidate Assessment Report: Python Developer Position (Alex Morgan)
+
+## 1. Job Requirements vs Resume Evidence Analysis
+The following table maps each job requirement against the candidate's resume, classifying evidence status and providing specific details.
+
+| Job Requirement | Match Status | Supporting Evidence from Resume & Explanation |
+| :--- | :--: | --- | **Direct**<br>*(Sufficient)* <hr>**Partial Match (Shortfall)**: The requirement is **At least 3 years**, but the resume shows only |
+| At least 4 years of Python experience. <br>**Evidence**: "Professional Experience: - **5**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+| At least 3 years of Python experience <br>**Evidence**: "Professional Experience: - **4**<hr> |
+
+(.venv) Max@Max hr-agent % 

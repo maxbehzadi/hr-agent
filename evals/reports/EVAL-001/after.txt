@@ -1,0 +1,35 @@
+(.venv) Max@Max hr-agent % python main.py
+
+--- AI ANALYSIS ---
+
+
+## Technical Requirement Analysis Report
+
+**Job Title:** Python Developer
+
+### 1. Job Requirements Extracted
+
+| # | Requirement | Type |
+| :--- | :--- | :--- |
+| 1 | At least 3 years of Python experience | Mandatory |
+| 2 | Experience with FastAPI | Mandatory |
+| 3 | Knowledge of PostgreSQL | Mandatory |
+| 4 | Experience with REST APIs | Mandatory |
+| 5 | Basic knowledge of Docker | Mandatory |
+| 6 | Experience with unit testing | Mandatory |
+
+### 2. Technical Evidence Mapping
+
+| Job Requirement | Evidence Found in Resume | Match Status | Supporting Explanation |
+| :--- | :--- | :--- | :--- |
+| At least 3 years of Python experience | 4 years of Python development | matched | The resume explicitly states 4 years of Python development experience. |
+| Experience with FastAPI | 2 years of FastAPI experience | matched | The resume directly lists 2 years of experience with FastAPI. |
+| Knowledge of PostgreSQL | Experience with PostgreSQL | matched | The resume confirms experience with PostgreSQL. |
+| Experience with REST APIs | Developed REST APIs | matched | The resume indicates experience in developing REST APIs. |
+| Basic knowledge of Docker | Basic Docker knowledge | matched | The resume mentions basic knowledge of Docker. |
+| Experience with unit testing | Experience with Pytest | matched | The resume lists experience with Pytest, which is a framework for unit testing. |
+
+### Summary
+
+All listed requirements from the job description have corresponding technical evidence present in the candidate's resume.
+(.venv) Max@Max hr-agent %
