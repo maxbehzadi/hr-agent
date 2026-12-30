@@ -110,3 +110,57 @@ Live synthetic job-analysis evaluations are separate from unit tests. Run them
 with `.venv/bin/python -m evals.run_job_analysis_evals` after setting the
 `GEMINI_BASE_URL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` variables used by the
 existing OpenAI-compatible client.
+
+## FastAPI & UI MVP (Steps 11–13)
+
+The repository includes a thin FastAPI integration layer (`api/`) and an updated
+Next.js App Router interface (`web/`) for the educational recruitment simulation.
+
+### 1. Install dependencies
+
+```bash
+# Backend (from repository root)
+.venv/bin/python -m pip install -r requirements.txt
+
+# Frontend
+cd web && npm install
+```
+
+### 2. Start FastAPI
+
+```bash
+# Real backend mode (uses src.backend.Backend and existing .env credentials;
+# never silently falls back to mock mode on errors)
+.venv/bin/python -m uvicorn api.app:app --reload --port 8000
+
+# Explicit mock development mode (deterministic mock adapter, no LLM calls)
+HR_AGENT_MOCK_MODE=true .venv/bin/python -m uvicorn api.app:app --reload --port 8000
+```
+
+CORS is restricted to local development origins by default
+(`HR_AGENT_CORS_ORIGINS` env var overrides the comma-separated allowlist).
+
+### 3. Configure and start the frontend
+
+Set the API base URL if FastAPI runs on a non-default address (defaults to
+`http://127.0.0.1:8000`):
+
+```bash
+cd web
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 npm run dev
+```
+
+Never place model API keys in `NEXT_PUBLIC_*` variables.
+
+### 4. Tests
+
+```bash
+# FastAPI integration layer tests
+.venv/bin/python -m pytest tests/test_api.py -v
+
+# Frontend lint, typecheck, unit tests, and build
+cd web && npm run lint && npm run typecheck && npm test && npm run build
+
+# Browser end-to-end smoke test (explicit mock mode only; uses local Chrome)
+cd web && npm run test:e2e
+```

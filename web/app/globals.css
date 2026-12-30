@@ -17,3 +17,59 @@ button { cursor:pointer; }
 .section-title { font-size:1.05rem; font-weight:750; letter-spacing:-.02em; }
 .subtle { color:var(--muted); }
 .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+
+/* Responsive accessible data table (comparison view) */
+.comparison-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+.comparison-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.comparison-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+@container (width < 600px) {
+  .comparison-table,
+  .comparison-table thead,
+  .comparison-table tbody,
+  .comparison-table tr,
+  .comparison-table th,
+  .comparison-table td {
+    display: block;
+  }
+  .comparison-table thead {
+    display: none;
+  }
+  .comparison-table tbody tr {
+    margin-block-end: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    overflow: hidden;
+  }
+  .comparison-table tbody th {
+    background: var(--surface-muted);
+    padding: 0.75rem 1rem;
+  }
+  .comparison-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .comparison-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+}

@@ -1,0 +1,409 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AppProvider } from "@/components/app-provider";
+import JobDescriptionPage from "@/app/job-description/page";
+import CandidatesPage from "@/app/candidates/page";
+import InterviewPage from "@/app/interview/page";
+import ResultsPage from "@/app/results/page";
+import type {
+  CandidateAssessment,
+  CandidateReport,
+  InterviewState,
+  JobProfile,
+} from "@/lib/types";
+import { api, ApiError } from "@/services/api";
+
+let mockSearchParams = new URLSearchParams();
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useSearchParams: () => mockSearchParams,
+}));
+
+vi.mock("@/services/api", async () => {
+  const actual = await vi.importActual<typeof import("@/services/api")>("@/services/api");
+  return {
+    ...actual,
+    api: {
+      health: vi.fn(),
+      analyzeJob: vi.fn(),
+      approveJob: vi.fn(),
+      getJob: vi.fn(),
+      assessCandidate: vi.fn(),
+      getCandidate: vi.fn(),
+      prepareInterview: vi.fn(),
+      startInterview: vi.fn(),
+      getInterviewState: vi.fn(),
+      submitAnswer: vi.fn(),
+      skipQuestion: vi.fn(),
+      evaluateInterview: vi.fn(),
+      getCandidateReport: vi.fn(),
+      compareReports: vi.fn(),
+    },
+  };
+});
+
+const draftJob: JobProfile = {
+  job_id: "job-101",
+  version: 1,
+  job_title: "Python Developer",
+  requirements: [
+    {
+      requirement_id: "req-python",
+      original_text: "At least 3 years of Python experience",
+      skill_name: "Python",
+      required_experience_years: 3,
+      priority: "mandatory",
+      proposed_weight: 60,
+      supporting_evidence: "At least 3 years of Python experience",
+    },
+    {
+      requirement_id: "req-fastapi",
+      original_text: "Experience with FastAPI",
+      skill_name: "FastAPI",
+      required_experience_years: null,
+      priority: "preferred",
+      proposed_weight: 40,
+      supporting_evidence: "Experience with FastAPI",
+    },
+  ],
+  approval_status: "draft",
+  created_at: "2026-12-30T00:00:00Z",
+  approved_at: null,
+};
+
+const approvedJob: JobProfile = {
+  ...draftJob,
+  approval_status: "approved",
+  approved_at: "2026-12-30T00:05:00Z",
+};
+
+const eligibleAssessment: CandidateAssessment = {
+  candidate_id: "cand-alex",
+  candidate_name: "Alex Morgan (Synthetic)",
+  synthetic: true,
+  job_id: "job-101",
+  profile_version: 1,
+  ats_score: 80,
+  status: "interview_eligible",
+  requirements: [
+    {
+      requirement_id: "req-python",
+      status: "matched",
+      evidence: "4 years of Python development",
+      explanation: "Direct Python evidence found.",
+    },
+    {
+      requirement_id: "req-fastapi",
+      status: "partial",
+      evidence: "Built APIs with Flask",
+      explanation: "Related web framework found.",
+    },
+  ],
+  mandatory_warnings: [],
+  feedback: "ATS score 80% exceeds 60%. Eligible for interview.",
+};
+
+const rejectedAssessment: CandidateAssessment = {
+  candidate_id: "cand-casey",
+  candidate_name: "Casey Patel (Synthetic)",
+  synthetic: true,
+  job_id: "job-101",
+  profile_version: 1,
+  ats_score: 20,
+  status: "resume_rejected",
+  requirements: [
+    {
+      requirement_id: "req-python",
+      status: "no_evidence",
+      evidence: null,
+      explanation: "No Python experience listed.",
+    },
+    {
+      requirement_id: "req-fastapi",
+      status: "no_evidence",
+      evidence: null,
+      explanation: "No FastAPI experience listed.",
+    },
+  ],
+  mandatory_warnings: ["Mandatory requirement not fully matched: Python (no_evidence)."],
+  feedback: "ATS score 20% did not exceed the 60% threshold.",
+};
+
+const evaluatedReport: CandidateReport = {
+  assessment: eligibleAssessment,
+  session_id: "sess-1",
+  transcript: [
+    { question_id: "q1", question: "Explain Python decisions.", answer: "Used modular services.", skipped: false },
+  ],
+  answer_evaluations: [
+    {
+      question_id: "q1",
+      score: 3,
+      justification: "Practical architecture explanation.",
+      strengths: ["Clear modularity"],
+      missing_elements: ["Testing details"],
+    },
+  ],
+  interview_score: 75,
+  technical_strengths: ["Clear modularity"],
+  technical_weaknesses: ["Testing details"],
+  status: "evaluated",
+};
+
+function seedSession(data: {
+  jobProfile?: JobProfile | null;
+  jobSourceText?: string;
+  candidates?: Array<{
+    assessment: CandidateAssessment;
+    status: string;
+    sessionId: string | null;
+    report: CandidateReport | null;
+    lastError: string | null;
+  }>;
+}) {
+  window.sessionStorage.setItem(
+    "hr-interview-agent-workflow-v2",
+    JSON.stringify({
+      jobProfile: data.jobProfile ?? null,
+      jobSourceText: data.jobSourceText ?? "",
+      candidates: data.candidates ?? [],
+    }),
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockSearchParams = new URLSearchParams();
+  vi.mocked(api.health).mockResolvedValue({
+    status: "ok",
+    mode: "mock",
+    backend_available: true,
+  });
+});
+
+describe("JobDescriptionPage", () => {
+  it("supports text and PDF selection and validates total weight equals 100 before approval", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.analyzeJob).mockResolvedValue(draftJob);
+    vi.mocked(api.approveJob).mockResolvedValue(approvedJob);
+
+    render(
+      <AppProvider>
+        <JobDescriptionPage />
+      </AppProvider>,
+    );
+
+    // Switch to PDF input and back to text
+    await user.click(screen.getByRole("radio", { name: /upload pdf/i }));
+    expect(screen.getByLabelText(/upload pdf or utf-8 txt file/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: /paste text/i }));
+    await user.click(screen.getByRole("button", { name: /load synthetic sample/i }));
+    await user.click(screen.getByRole("button", { name: /analyze job description/i }));
+
+    expect(await screen.findByText("Python Developer")).toBeInTheDocument();
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("100");
+    const approveBtn = screen.getByRole("button", { name: /approve job profile/i });
+    expect(approveBtn).toBeEnabled();
+
+    // Change weight to break total == 100
+    const pythonWeight = screen.getByLabelText(/weight \(python\)/i);
+    await user.clear(pythonWeight);
+    await user.type(pythonWeight, "50");
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("90");
+    expect(approveBtn).toBeDisabled();
+
+    // Restore weight to 60 and approve
+    await user.clear(pythonWeight);
+    await user.type(pythonWeight, "60");
+    expect(approveBtn).toBeEnabled();
+    await user.click(approveBtn);
+
+    expect(await screen.findByText(/approved and ready for screening/i)).toBeInTheDocument();
+  });
+});
+
+describe("CandidatesPage", () => {
+  it("displays ATS results and auto-prepares interview for eligible candidates", async () => {
+    const user = userEvent.setup();
+    seedSession({ jobProfile: approvedJob });
+    vi.mocked(api.assessCandidate).mockResolvedValue(eligibleAssessment);
+    vi.mocked(api.prepareInterview).mockResolvedValue({
+      session_id: "sess-alex",
+      candidate_id: "cand-alex",
+      status: "interview_ready",
+    });
+
+    render(
+      <AppProvider>
+        <CandidatesPage />
+      </AppProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /load eligible sample/i }));
+    await user.click(screen.getByRole("button", { name: /assess resume/i }));
+
+    expect(await screen.findByText("80%")).toBeInTheDocument();
+    expect(screen.getByText(/4 years of Python development/)).toBeInTheDocument();
+    expect(screen.getByText(/Built APIs with Flask/)).toBeInTheDocument();
+    expect(screen.getByText(/weight 60/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(api.prepareInterview).toHaveBeenCalledWith(
+        expect.objectContaining({ candidateId: "cand-alex" }),
+      );
+    });
+    expect(await screen.findByRole("link", { name: /open interview/i })).toBeInTheDocument();
+  });
+
+  it("shows Resume Rejected with educational label on rejection and error alert on backend failure", async () => {
+    const user = userEvent.setup();
+    seedSession({ jobProfile: approvedJob });
+    vi.mocked(api.assessCandidate)
+      .mockResolvedValueOnce(rejectedAssessment)
+      .mockRejectedValueOnce(new ApiError(502, "model_output_error", "Model returned invalid JSON."));
+
+    render(
+      <AppProvider>
+        <CandidatesPage />
+      </AppProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /load rejection sample/i }));
+    await user.click(screen.getByRole("button", { name: /assess resume/i }));
+
+    expect(await screen.findByText("Resume Rejected")).toBeInTheDocument();
+    expect(screen.getAllByText(/educational simulation/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/mandatory skill warnings/i)).toBeInTheDocument();
+
+    // Now test infrastructure error — must show error alert, not another rejection
+    await user.type(screen.getByLabelText(/synthetic candidate name/i), "Error Test (Synthetic)");
+    await user.type(screen.getByLabelText(/resume text/i), "Some valid synthetic text");
+    await user.click(screen.getByRole("button", { name: /assess resume/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/model returned invalid json/i);
+  });
+});
+
+describe("InterviewPage", () => {
+  it("starts countdown only on explicit start, progresses through questions, and evaluates on completion", async () => {
+    const user = userEvent.setup();
+    seedSession({
+      jobProfile: approvedJob,
+      candidates: [
+        {
+          assessment: eligibleAssessment,
+          status: "interview_ready",
+          sessionId: "sess-1",
+          report: null,
+          lastError: null,
+        },
+      ],
+    });
+
+    const readyState: InterviewState = {
+      session_id: "sess-1",
+      candidate_id: "cand-alex",
+      status: "interview_ready",
+      current_question: null,
+      question_number: null,
+      total_questions: 5,
+      remaining_seconds: 300,
+      deadline_at: null,
+    };
+    const q1State: InterviewState = {
+      session_id: "sess-1",
+      candidate_id: "cand-alex",
+      status: "interview_in_progress",
+      current_question: { question_id: "q1", text: "First technical question?" },
+      question_number: 1,
+      total_questions: 5,
+      remaining_seconds: 299,
+      deadline_at: null,
+    };
+    const completedState: InterviewState = {
+      session_id: "sess-1",
+      candidate_id: "cand-alex",
+      status: "interview_completed",
+      current_question: null,
+      question_number: null,
+      total_questions: 5,
+      remaining_seconds: 180,
+      deadline_at: null,
+    };
+
+    vi.mocked(api.getInterviewState).mockResolvedValue(readyState);
+    vi.mocked(api.startInterview).mockResolvedValue(q1State);
+    vi.mocked(api.submitAnswer).mockResolvedValue(completedState);
+    vi.mocked(api.evaluateInterview).mockResolvedValue(evaluatedReport);
+
+    render(
+      <AppProvider>
+        <InterviewPage />
+      </AppProvider>,
+    );
+
+    expect(await screen.findByRole("button", { name: /start interview/i })).toBeInTheDocument();
+    expect(screen.getByTestId("countdown-timer")).toHaveTextContent("05:00");
+
+    await user.click(screen.getByRole("button", { name: /start interview/i }));
+    expect(await screen.findByTestId("question-progress")).toHaveTextContent("Question 1 of 5");
+    expect(screen.getByTestId("current-question")).toHaveTextContent("First technical question?");
+
+    await user.type(screen.getByLabelText(/your answer/i), "Detailed answer with validation and tests.");
+    await user.click(screen.getByRole("button", { name: /submit answer/i }));
+
+    await waitFor(() => {
+      expect(api.evaluateInterview).toHaveBeenCalledWith("sess-1");
+    });
+    expect(await screen.findByText(/evaluation complete/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /view final report/i })).toBeInTheDocument();
+  });
+});
+
+describe("ResultsPage", () => {
+  it("renders separate ATS and interview scores, question evaluations, and comparison table", async () => {
+    seedSession({
+      jobProfile: approvedJob,
+      candidates: [
+        {
+          assessment: eligibleAssessment,
+          status: "evaluated",
+          sessionId: "sess-1",
+          report: evaluatedReport,
+          lastError: null,
+        },
+        {
+          assessment: rejectedAssessment,
+          status: "resume_rejected",
+          sessionId: null,
+          report: null,
+          lastError: null,
+        },
+      ],
+    });
+    vi.mocked(api.compareReports).mockResolvedValue({
+      job_id: "job-101",
+      profile_version: 1,
+      reports: [evaluatedReport],
+    });
+
+    render(
+      <AppProvider>
+        <ResultsPage />
+      </AppProvider>,
+    );
+
+    expect(await screen.findByTestId("report-ats-score")).toHaveTextContent("80%");
+    expect(screen.getByTestId("report-interview-score")).toHaveTextContent("75%");
+    expect(screen.getByText(/3 \/ 4/)).toBeInTheDocument();
+    expect(screen.getByText(/practical architecture explanation/i)).toBeInTheDocument();
+
+    const table = screen.getByRole("table");
+    expect(table).toBeInTheDocument();
+    expect(await screen.findByRole("rowheader", { name: /alex morgan/i })).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: /casey patel/i })).toBeInTheDocument();
+  });
+});

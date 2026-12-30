@@ -1,66 +1,515 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowUp, MessageSquareText, RotateCcw, Square } from "lucide-react";
+import {
+  ArrowRight,
+  Clock3,
+  Loader2,
+  MessageSquareText,
+  Play,
+  RefreshCw,
+  Send,
+  SkipForward,
+} from "lucide-react";
 import { useAppData } from "@/components/app-provider";
 import { PageHeader } from "@/components/page-header";
-import { InterviewBadge } from "@/components/status";
+import { WorkflowStatusBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/field";
-import { mockQuestions } from "@/lib/mock-data";
-import type { Candidate } from "@/lib/types";
-import { api } from "@/services/api";
+import type { InterviewState } from "@/lib/types";
+import { api, ApiError } from "@/services/api";
 
-export default function InterviewPage() { return <Suspense fallback={<p className="text-sm subtle">Loading interview…</p>}><InterviewWorkspace/></Suspense>; }
+function formatCountdown(seconds: number): string {
+  const clamped = Math.max(0, Math.ceil(seconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export default function InterviewPage() {
+  return (
+    <Suspense fallback={<p className="text-sm subtle">Loading interview…</p>}>
+      <InterviewWorkspace />
+    </Suspense>
+  );
+}
 
 function InterviewWorkspace() {
   const search = useSearchParams();
-  const { data, updateCandidate } = useAppData();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const candidate = data.candidates.find((item) => item.id === (selectedId ?? search.get("candidate"))) ?? data.candidates[0];
-  const [answer, setAnswer] = useState("");
-  const [streamText, setStreamText] = useState("");
-  const [streaming, setStreaming] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const questionCount = candidate?.messages.filter((message) => message.role === "agent").length ?? 0;
-  const progress = Math.min(questionCount, mockQuestions.length);
+  const { jobProfile, candidates, setCandidateStatus, setCandidateReport } = useAppData();
 
-  const start = async () => { if (!candidate) return; setBusy(true); setError(""); try { await updateCandidate({ ...candidate, interviewStatus: "in_progress", interviewScore: null, messages: [api.createMessage("agent", mockQuestions[0])] }); } catch { setError("Could not start the interview."); } finally { setBusy(false); } };
-  const end = async () => { if (!candidate || streaming) return; setBusy(true); try { await updateCandidate({ ...candidate, interviewStatus: "completed", interviewScore: null }); } catch { setError("Could not end the interview."); } finally { setBusy(false); } };
-  const send = async () => {
-    if (!candidate || !answer.trim() || streaming || busy) return;
-    setError(""); setBusy(true);
-    const sent = answer.trim(); setAnswer("");
-    let updated: Candidate = { ...candidate, messages: [...candidate.messages, api.createMessage("candidate", sent)] };
+  const interviewCandidates = candidates.filter((item) => item.sessionId !== null);
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
+
+  const activeRecord =
+    interviewCandidates.find(
+      (item) => item.assessment.candidate_id === (selectedCandidateId ?? search.get("candidate")),
+    ) ?? interviewCandidates[0];
+
+  const sessionId = search.get("session") && activeRecord?.sessionId === search.get("session")
+    ? search.get("session")
+    : activeRecord?.sessionId ?? null;
+
+  const [state, setState] = useState<InterviewState | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(300);
+  const deadlineMsRef = useRef<number | null>(null);
+
+  const [answer, setAnswer] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
+  const [error, setError] = useState("");
+  const [evalError, setEvalError] = useState("");
+
+  const submittingRef = useRef(false);
+  const autoEvaluatedRef = useRef<Set<string>>(new Set());
+
+  const activeCandidateId = activeRecord?.assessment.candidate_id ?? null;
+
+  const applyAuthoritativeState = useCallback(
+    (next: InterviewState) => {
+      setState(next);
+      setRemainingSeconds(next.remaining_seconds);
+      if (next.status === "interview_in_progress") {
+        deadlineMsRef.current = Date.now() + next.remaining_seconds * 1000;
+      } else {
+        deadlineMsRef.current = null;
+      }
+      if (activeCandidateId) {
+        setCandidateStatus(activeCandidateId, next.status);
+      }
+    },
+    [activeCandidateId, setCandidateStatus],
+  );
+
+  const syncState = useCallback(
+    async (sid: string) => {
+      setLoading(true);
+      setError("");
+      try {
+        const latest = await api.getInterviewState(sid);
+        applyAuthoritativeState(latest);
+      } catch (err) {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Could not load interview session.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [applyAuthoritativeState],
+  );
+
+  useEffect(() => {
+    if (!sessionId) {
+      setState(null);
+      return;
+    }
+    void syncState(sessionId);
+  }, [sessionId, syncState]);
+
+  // Synchronize countdown display with backend deadline while active
+  useEffect(() => {
+    if (!sessionId || state?.status !== "interview_in_progress") return;
+
+    const timer = window.setInterval(() => {
+      if (deadlineMsRef.current === null) return;
+      const secs = Math.max(0, (deadlineMsRef.current - Date.now()) / 1000);
+      setRemainingSeconds(secs);
+      if (secs <= 0) {
+        window.clearInterval(timer);
+        void syncState(sessionId);
+      }
+    }, 500);
+
+    const resync = window.setInterval(() => {
+      void syncState(sessionId);
+    }, 15000);
+
+    return () => {
+      window.clearInterval(timer);
+      window.clearInterval(resync);
+    };
+  }, [sessionId, state?.status, syncState]);
+
+  const runEvaluation = useCallback(
+    async (sid: string) => {
+      if (!activeCandidateId) return;
+      setEvaluating(true);
+      setEvalError("");
+      try {
+        const report = await api.evaluateInterview(sid);
+        setCandidateReport(activeCandidateId, report);
+        setState((current) =>
+          current
+            ? {
+                ...current,
+                status: "evaluated",
+                current_question: null,
+                question_number: null,
+                remaining_seconds: 0,
+              }
+            : current,
+        );
+      } catch (err) {
+        setEvalError(
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Evaluation failed. The completed transcript is preserved for retry.",
+        );
+      } finally {
+        setEvaluating(false);
+      }
+    },
+    [activeCandidateId, setCandidateReport],
+  );
+
+  // Automatically trigger evaluation once interview finishes
+  useEffect(() => {
+    if (!sessionId || state?.status !== "interview_completed") return;
+    if (autoEvaluatedRef.current.has(sessionId)) return;
+    autoEvaluatedRef.current.add(sessionId);
+    void runEvaluation(sessionId);
+  }, [sessionId, state?.status, runEvaluation]);
+
+  const handleStart = async () => {
+    if (!sessionId || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setError("");
     try {
-      await updateCandidate(updated);
-      if (questionCount >= mockQuestions.length) { await updateCandidate({ ...updated, interviewStatus: "completed" }); return; }
-      setStreaming(true); setBusy(false);
-      let next = "";
-      for await (const chunk of api.streamNextQuestion(questionCount)) { next += chunk; setStreamText(next); }
-      updated = { ...updated, messages: [...updated.messages, api.createMessage("agent", next.trim())] };
-      await updateCandidate(updated);
-    } catch { setError("The mock response could not be completed. Please try again."); }
-    finally { setStreamText(""); setStreaming(false); setBusy(false); }
+      const started = await api.startInterview(sessionId);
+      applyAuthoritativeState(started);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Could not start the interview.",
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
-  return <>
-    <PageHeader eyebrow="Workspace / Live session" title="Technical interview." description="A guided chat simulation. Questions stream from local mock data; no AI model is connected." />
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <Card className="overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-5"><div><label className="field-label" htmlFor="interview-candidate">Candidate</label><select id="interview-candidate" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-teal-600" value={candidate?.id ?? ""} onChange={(e) => { setSelectedId(e.target.value); setAnswer(""); setError(""); }}>{data.candidates.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p className="mt-1 text-xs subtle">{data.job.title}</p></div>{candidate && <InterviewBadge status={candidate.interviewStatus}/>}</div>
-        {!candidate ? <div className="p-10 text-center"><MessageSquareText className="mx-auto mb-3 text-teal-700"/><p className="text-sm subtle">No candidates available. Add a synthetic candidate first.</p></div> : <>
-          <div className="flex min-h-100 max-h-[58vh] flex-col gap-5 overflow-y-auto p-5 sm:p-7" aria-live="polite" aria-relevant="additions text">
-            {candidate.messages.length ? candidate.messages.map((message) => <div key={message.id} className={`flex ${message.role === "candidate" ? "justify-end" : "justify-start"}`}><div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${message.role === "candidate" ? "rounded-br-sm bg-teal-700 text-white" : "rounded-bl-sm bg-[var(--surface-muted)] text-[var(--text)]"}`}><p className={`mb-1 text-[10px] font-bold uppercase tracking-wider ${message.role === "candidate" ? "text-teal-100" : "text-[var(--muted)]"}`}>{message.role === "candidate" ? candidate.name : "Interview agent · mock"}</p>{message.content}</div></div>) : <div className="my-auto text-center"><div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950"><MessageSquareText size={22}/></div><h2 className="section-title">Ready when you are</h2><p className="mx-auto mt-2 max-w-sm text-sm subtle">Start a five-question technical interview based on the sample role.</p><Button className="mt-5" onClick={start} disabled={busy}>{busy ? "Starting…" : "Start mock interview"}</Button></div>}
-            {streaming && <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-[var(--surface-muted)] px-4 py-3 text-sm leading-relaxed"><p className="mb-1 text-[10px] font-bold uppercase tracking-wider subtle">Interview agent · streaming mock response</p>{streamText || <span className="subtle">Preparing next question…</span>}<span className="ml-1 inline-block h-4 w-1 bg-teal-600 align-middle" aria-hidden="true"/></div>}
+  const handleAnswer = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!sessionId || !state?.current_question || state.status !== "interview_in_progress") return;
+    if (submittingRef.current) return;
+
+    const trimmed = answer.trim();
+    if (!trimmed) {
+      setError("Enter an answer before submitting, or click Skip question.");
+      return;
+    }
+
+    submittingRef.current = true;
+    setSubmitting(true);
+    setError("");
+    try {
+      const next = await api.submitAnswer(sessionId, state.current_question.question_id, trimmed);
+      setAnswer("");
+      applyAuthoritativeState(next);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "interview_expired") {
+        setError("Interview time has expired. Loading completed status…");
+        await syncState(sessionId);
+      } else {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Could not submit answer.",
+        );
+      }
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const handleSkip = async () => {
+    if (!sessionId || !state?.current_question || state.status !== "interview_in_progress") return;
+    if (submittingRef.current) return;
+
+    submittingRef.current = true;
+    setSubmitting(true);
+    setError("");
+    try {
+      const next = await api.skipQuestion(sessionId, state.current_question.question_id);
+      setAnswer("");
+      applyAuthoritativeState(next);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "interview_expired") {
+        setError("Interview time has expired. Loading completed status…");
+        await syncState(sessionId);
+      } else {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Could not skip question.",
+        );
+      }
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const totalQuestions = state?.total_questions ?? 5;
+  const displayQuestionNum = state?.question_number ?? 0;
+  const isUrgent = state?.status === "interview_in_progress" && remainingSeconds <= 60;
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Step 3 / Technical interview"
+        title="Timed five-question interview."
+        description="One question is presented at a time. The five-minute countdown starts only when you explicitly begin and stays synchronized with the backend."
+      />
+
+      {!activeRecord || !sessionId ? (
+        <Card className="p-10 text-center">
+          <MessageSquareText className="mx-auto mb-3 text-teal-700" size={28} />
+          <h2 className="section-title">No prepared interview yet</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm subtle">
+            Assess an eligible synthetic candidate resume first so the backend can prepare a five-question interview
+            session.
+          </p>
+          <Link
+            href="/candidates"
+            className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800"
+          >
+            Go to resume assessment <ArrowRight size={16} />
+          </Link>
+        </Card>
+      ) : (
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <Card className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] p-5">
+              <div>
+                <label className="field-label" htmlFor="interview-candidate">
+                  Candidate
+                </label>
+                <select
+                  id="interview-candidate"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-bold"
+                  value={activeRecord.assessment.candidate_id}
+                  onChange={(e) => {
+                    setSelectedCandidateId(e.target.value);
+                    setAnswer("");
+                    setError("");
+                    setEvalError("");
+                  }}
+                >
+                  {interviewCandidates.map((item) => (
+                    <option key={item.assessment.candidate_id} value={item.assessment.candidate_id}>
+                      {item.assessment.candidate_name}
+                    </option>
+                  ))}
+                </select>
+                {jobProfile && <p className="mt-1 text-xs subtle">{jobProfile.job_title}</p>}
+              </div>
+              <div className="flex items-center gap-3">
+                <div
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-sm font-bold ${
+                    isUrgent
+                      ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+                      : "border-[var(--border)] bg-[var(--surface-muted)]"
+                  }`}
+                  aria-live="off"
+                  data-testid="countdown-timer"
+                >
+                  <Clock3 size={16} />
+                  {formatCountdown(remainingSeconds)}
+                </div>
+                <WorkflowStatusBadge status={state?.status ?? activeRecord.status} />
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8">
+              {loading && !state ? (
+                <div className="flex items-center justify-center gap-2 py-12 text-sm subtle">
+                  <Loader2 size={18} className="animate-spin" /> Loading interview session…
+                </div>
+              ) : state?.status === "interview_ready" ? (
+                <div className="py-8 text-center">
+                  <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                    <Play size={22} />
+                  </div>
+                  <h2 className="section-title text-xl">Ready to begin for {activeRecord.assessment.candidate_name}</h2>
+                  <p className="mx-auto mt-2 max-w-md text-sm subtle">
+                    This simulated interview contains 5 technical questions and a single 5-minute countdown. The timer
+                    begins only when you click Start interview.
+                  </p>
+                  <Button type="button" className="mt-6" onClick={() => void handleStart()} disabled={submitting}>
+                    {submitting ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
+                    {submitting ? "Starting…" : "Start interview"}
+                  </Button>
+                </div>
+              ) : state?.status === "interview_in_progress" && state.current_question ? (
+                <div className="space-y-6">
+                  <div>
+                    <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider subtle">
+                      <span data-testid="question-progress">
+                        Question {displayQuestionNum} of {totalQuestions}
+                      </span>
+                      <span>Educational simulation</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                      <div
+                        className="h-full rounded-full bg-teal-600 transition-[width]"
+                        style={{ width: `${(displayQuestionNum / totalQuestions) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-5">
+                    <p className="eyebrow mb-2">Current question</p>
+                    <p className="text-base leading-relaxed font-semibold" data-testid="current-question">
+                      {state.current_question.text}
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleAnswer} className="space-y-4" noValidate>
+                    <div>
+                      <label className="field-label" htmlFor="interview-answer">
+                        Your answer
+                      </label>
+                      <Textarea
+                        id="interview-answer"
+                        name="answer"
+                        className="min-h-32"
+                        value={answer}
+                        disabled={submitting}
+                        onChange={(e) => {
+                          setAnswer(e.target.value);
+                          if (error) setError("");
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                            e.preventDefault();
+                            void handleAnswer(e as unknown as React.FormEvent<HTMLFormElement>);
+                          }
+                        }}
+                        placeholder="Write a concise, practical technical answer…"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => void handleSkip()}
+                        disabled={submitting}
+                      >
+                        <SkipForward size={15} /> Skip question
+                      </Button>
+                      <Button type="submit" disabled={submitting}>
+                        {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
+                        {submitting ? "Submitting…" : "Submit answer"}
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              ) : state?.status === "interview_completed" ? (
+                <div className="space-y-4 py-6 text-center">
+                  <h2 className="section-title text-xl">Interview completed</h2>
+                  {evaluating ? (
+                    <p className="inline-flex items-center gap-2 text-sm subtle" role="status">
+                      <Loader2 size={16} className="animate-spin" /> Evaluating interview responses…
+                    </p>
+                  ) : evalError ? (
+                    <div
+                      role="alert"
+                      className="mx-auto max-w-lg rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200"
+                    >
+                      <p className="mb-3">{evalError}</p>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void runEvaluation(sessionId)}
+                      >
+                        <RefreshCw size={14} /> Retry evaluation
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button type="button" onClick={() => void runEvaluation(sessionId)}>
+                      Evaluate interview
+                    </Button>
+                  )}
+                </div>
+              ) : state?.status === "evaluated" ? (
+                <div className="space-y-5 py-8 text-center">
+                  <h2 className="section-title text-xl">Evaluation complete</h2>
+                  <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
+                    <div className="rounded-lg bg-[var(--surface-muted)] p-4">
+                      <p className="display text-3xl">{activeRecord.assessment.ats_score}%</p>
+                      <p className="mt-1 text-[10px] font-bold uppercase tracking-wider subtle">ATS score</p>
+                    </div>
+                    <div className="rounded-lg bg-[var(--surface-muted)] p-4">
+                      <p className="display text-3xl">
+                        {activeRecord.report?.interview_score !== null &&
+                        activeRecord.report?.interview_score !== undefined
+                          ? `${activeRecord.report.interview_score}%`
+                          : "—"}
+                      </p>
+                      <p className="mt-1 text-[10px] font-bold uppercase tracking-wider subtle">Interview score</p>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/results?candidate=${encodeURIComponent(activeRecord.assessment.candidate_id)}`}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-teal-700 px-5 text-sm font-bold text-white hover:bg-teal-800"
+                  >
+                    View final report <ArrowRight size={16} />
+                  </Link>
+                </div>
+              ) : null}
+
+              {error && (
+                <p
+                  role="alert"
+                  className="mt-5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          </Card>
+
+          <div className="space-y-4">
+            <Card className="p-5">
+              <p className="eyebrow mb-2">Session timing</p>
+              <p className="text-sm leading-relaxed subtle">
+                One 5-minute deadline is established by the backend when you click Start interview. Unused time carries
+                forward across questions.
+              </p>
+            </Card>
+            <Card className="p-5">
+              <p className="eyebrow mb-2">Candidate summary</p>
+              <p className="text-sm font-bold">{activeRecord.assessment.candidate_name}</p>
+              <p className="mt-1 text-xs subtle">
+                ATS score: {activeRecord.assessment.ats_score}% (kept separate from interview score).
+              </p>
+            </Card>
           </div>
-          {error && <p role="alert" className="mx-5 mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-300">{error}</p>}
-          <div className="border-t border-[var(--border)] p-5">{candidate.interviewStatus === "in_progress" ? <><label className="field-label" htmlFor="answer">Your answer</label><div className="flex items-end gap-3"><Textarea id="answer" className="min-h-20" placeholder="Write a technical answer…" value={answer} onChange={(e) => setAnswer(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} disabled={streaming || busy}/><Button size="icon" aria-label="Send answer" onClick={send} disabled={!answer.trim() || streaming || busy}><ArrowUp size={18}/></Button></div><div className="mt-3 flex items-center justify-between gap-3"><span className="text-xs subtle">Enter to send · Shift + Enter for a new line</span><Button variant="danger" size="sm" onClick={end} disabled={streaming || busy}><Square size={13}/> End interview</Button></div></> : candidate.interviewStatus === "completed" ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm subtle">Interview ended. This demo does not evaluate new answers automatically.</p><Button variant="secondary" size="sm" onClick={start}><RotateCcw size={14}/> Restart mock interview</Button></div> : <p className="text-sm subtle">Start the interview above to enable answer input.</p>}</div>
-        </>}
-      </Card>
-      <div className="space-y-4"><Card className="p-5"><p className="eyebrow mb-2">Session progress</p><div className="flex items-end justify-between"><span className="display text-3xl">{progress}<span className="text-xl subtle"> / {mockQuestions.length}</span></span><span className="text-xs subtle">Questions</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]"><div className="h-full rounded-full bg-teal-600" style={{width:`${progress / mockQuestions.length * 100}%`}}/></div><p className="mt-4 text-xs leading-relaxed subtle">Question order is predetermined for this demo. Future backend streaming can replace the local async question generator.</p></Card><Card className="p-5"><p className="eyebrow mb-2">Interview scope</p><h2 className="section-title">{data.job.title}</h2><div className="mt-4 flex flex-wrap gap-2">{data.job.requirements.slice(0,6).map((r) => <span key={r.id} className="rounded-md border border-[var(--border)] px-2 py-1 text-xs subtle">{r.text}</span>)}</div></Card></div>
-    </div>
-  </>;
+        </div>
+      )}
+    </>
+  );
 }
