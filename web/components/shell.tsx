@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useAppData } from "@/components/app-provider";
+import { ExecutionVisualizer } from "@/components/execution-visualizer";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -148,35 +149,38 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-17 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--background)]/95 px-5 backdrop-blur-md sm:px-8 lg:px-11">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="rounded-lg p-2 hover:bg-[var(--surface-muted)] lg:hidden"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
-            >
-              <Menu size={21} />
-            </button>
-            <span className="text-xs font-bold uppercase tracking-[.14em] text-[var(--muted)]">
-              Educational recruitment simulation
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Badge tone={apiBadge.tone} className="hidden sm:inline-flex">
-              {apiBadge.label}
-            </Badge>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {dark ? <Sun size={18} /> : <Moon size={18} />}
-            </Button>
-          </div>
-        </header>
+        <div className="sticky top-0 z-20">
+          <header className="flex h-17 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--background)]/95 px-5 backdrop-blur-md sm:px-8 lg:px-11">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                className="rounded-lg p-2 hover:bg-[var(--surface-muted)] lg:hidden"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open menu"
+              >
+                <Menu size={21} />
+              </button>
+              <span className="text-xs font-bold uppercase tracking-[.14em] text-[var(--muted)]">
+                Educational recruitment simulation
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Badge tone={apiBadge.tone} className="hidden sm:inline-flex">
+                {apiBadge.label}
+              </Badge>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={toggleTheme}
+                aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              >
+                {dark ? <Sun size={18} /> : <Moon size={18} />}
+              </Button>
+            </div>
+          </header>
+          <ExecutionVisualizer />
+        </div>
         <main className="mx-auto w-full max-w-[1500px] px-5 py-8 sm:px-8 lg:px-11 lg:py-11">
           {children}
         </main>

@@ -3,6 +3,7 @@ import type {
   CandidateAssessment,
   CandidateReport,
   CompareResponse,
+  ExecutionSnapshot,
   HealthStatus,
   InterviewState,
   JobProfile,
@@ -16,6 +17,22 @@ export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
   const base = configured || DEFAULT_API_BASE_URL;
   return base.replace(/\/+$/, "");
+}
+
+export function createExecutionRunId(): string {
+  const rand =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID().replace(/-/g, "").slice(0, 10)
+      : Math.random().toString(36).slice(2, 12);
+  return `RUN-${rand}`;
+}
+
+export function getExecutionEventsUrl(params?: { runId?: string; since?: string }): string {
+  const search = new URLSearchParams();
+  if (params?.runId) search.set("run_id", params.runId);
+  if (params?.since) search.set("since", params.since);
+  const query = search.toString();
+  return `${getApiBaseUrl()}/api/execution/events${query ? `?${query}` : ""}`;
 }
 
 export class ApiError extends Error {
@@ -84,7 +101,12 @@ export const api = {
     return requestJson<HealthStatus>("/api/health");
   },
 
-  analyzeJob(input: { text?: string; file?: File | null }): Promise<JobProfile> {
+  getLatestExecution(runId?: string): Promise<ExecutionSnapshot> {
+    const query = runId ? `?run_id=${encodeURIComponent(runId)}` : "";
+    return requestJson<ExecutionSnapshot>(`/api/execution/latest${query}`);
+  },
+
+  analyzeJob(input: { text?: string; file?: File | null; runId?: string }): Promise<JobProfile> {
     const form = new FormData();
     if (input.file) {
       form.append("file", input.file);
@@ -94,6 +116,7 @@ export const api = {
     return requestJson<JobProfile>("/api/jobs/analyze", {
       method: "POST",
       body: form,
+      headers: input.runId ? { "X-Execution-Run-Id": input.runId } : undefined,
     });
   },
 
@@ -137,6 +160,7 @@ export const api = {
     synthetic: boolean;
     text?: string;
     file?: File | null;
+    runId?: string;
   }): Promise<CandidateAssessment> {
     const form = new FormData();
     form.append("job_id", input.jobId);
@@ -151,6 +175,7 @@ export const api = {
     return requestJson<CandidateAssessment>("/api/candidates/assess", {
       method: "POST",
       body: form,
+      headers: input.runId ? { "X-Execution-Run-Id": input.runId } : undefined,
     });
   },
 
@@ -163,10 +188,14 @@ export const api = {
     jobId?: string;
     profileVersion?: number;
     jobDescription?: string;
+    runId?: string;
   }): Promise<PrepareInterviewResponse> {
     return requestJson<PrepareInterviewResponse>("/api/interviews/prepare", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(input.runId ? { "X-Execution-Run-Id": input.runId } : {}),
+      },
       body: JSON.stringify({
         candidate_id: input.candidateId,
         job_id: input.jobId,
@@ -204,9 +233,10 @@ export const api = {
     });
   },
 
-  evaluateInterview(sessionId: string): Promise<CandidateReport> {
+  evaluateInterview(sessionId: string, runId?: string): Promise<CandidateReport> {
     return requestJson<CandidateReport>(`/api/interviews/${encodeURIComponent(sessionId)}/evaluate`, {
       method: "POST",
+      headers: runId ? { "X-Execution-Run-Id": runId } : undefined,
     });
   },
 

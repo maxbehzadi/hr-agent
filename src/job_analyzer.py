@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 import re
@@ -5,6 +6,7 @@ import re
 from pydantic import ValidationError
 
 from src.client import OpenAIClient
+from src.execution_events import get_current_tracker, sanitize_model_name
 from src.prompts import JOB_ANALYSIS_PROMPT, SYSTEM_PROMPT
 from src.schemas import JobAnalysisResult, JobProfile
 
@@ -280,39 +282,126 @@ def normalize_requirement_weights(requirements: list) -> list[dict]:
 
 def analyze_job(client: OpenAIClient, job_description: str) -> JobProfile:
     """Return a validated draft profile from a job description."""
-    normalized_jd = job_description.replace("\r\n", "\n").replace("\r", "\n")
-    if not normalized_jd.strip():
-        raise ValueError("Job description cannot be empty.")
-    analysis_text = sanitize_job_description(normalized_jd)
-    if not analysis_text:
-        raise ValueError("Job description contains no analyzable content.")
-
-    context = {
-        "system_prompt": SYSTEM_PROMPT,
-        "job_description": analysis_text,
-        "resume": "",
-    }
+    tracker = get_current_tracker()
+    model_name = sanitize_model_name(client)
+    ctx_prep = (
+        tracker.track_function("context", "Context", "sanitize_job_description")
+        if tracker
+        else nullcontext()
+    )
+    with ctx_prep:
+        normalized_jd = job_description.replace("\r\n", "\n").replace("\r", "\n")
+        if not normalized_jd.strip():
+            raise ValueError("Job description cannot be empty.")
+        analysis_text = sanitize_job_description(normalized_jd)
+        if not analysis_text:
+            raise ValueError("Job description contains no analyzable content.")
+        context = {
+            "system_prompt": SYSTEM_PROMPT,
+            "job_description": analysis_text,
+            "resume": "",
+        }
     last_errors: list[str] = []
     for attempt in range(MAX_JOB_ANALYSIS_ATTEMPTS):
-        task = JOB_ANALYSIS_PROMPT
-        if attempt:
-            task += "\n" + job_analysis_retry_instruction(last_errors)
-        raw = client.generate(context, task)
+        attempt_num = attempt + 1
+        if tracker and attempt:
+            tracker.record_retry_started(
+                "llm_call",
+                "LLM Call",
+                "analyze_job_retry",
+                attempt=attempt_num,
+                error_category=last_errors[-1] if last_errors else "validation_failed",
+            )
+        prompt_ctx = (
+            tracker.track_function(
+                "prompt_preparation",
+                "Prompt Preparation",
+                "build_job_analysis_prompt",
+                attempt=attempt_num,
+            )
+            if tracker
+            else nullcontext()
+        )
+        with prompt_ctx:
+            task = JOB_ANALYSIS_PROMPT
+            if attempt:
+                task += "\n" + job_analysis_retry_instruction(last_errors)
+        llm_ctx = (
+            tracker.track_llm(
+                "llm_call",
+                "LLM Call",
+                "OpenAIClient.generate",
+                model=model_name,
+                attempt=attempt_num,
+            )
+            if tracker
+            else nullcontext()
+        )
+        with llm_ctx:
+            raw = client.generate(context, task)
+
+        val_ctx = (
+            tracker.track_function(
+                "validation",
+                "Validation",
+                "validate_job_analysis_result",
+                attempt=attempt_num,
+            )
+            if tracker
+            else nullcontext()
+        )
         try:
-            result = JobAnalysisResult.model_validate_json(_strip_json_fences(raw))
-        except ValidationError as error:
+            with val_ctx:
+                result = JobAnalysisResult.model_validate_json(_strip_json_fences(raw))
+                validation_errors = validate_job_analysis_result(result, normalized_jd)
+        except ValidationError:
             last_errors.append("structured response schema failed")
+            if tracker:
+                tracker.record_validation_failed(
+                    "validation",
+                    "Validation",
+                    "validate_job_analysis_result",
+                    error_category="structured response schema failed",
+                    attempt=attempt_num,
+                )
             continue
 
-        validation_errors = validate_job_analysis_result(result, normalized_jd)
         if validation_errors:
             last_errors.extend(validation_errors)
+            if tracker:
+                tracker.record_validation_failed(
+                    "validation",
+                    "Validation",
+                    "validate_job_analysis_result",
+                    error_category=validation_errors[0],
+                    attempt=attempt_num,
+                )
             continue
-        normalized_requirements = normalize_requirement_weights(result.requirements)
-        return JobProfile(
-            job_title=result.job_title,
-            requirements=normalized_requirements,
+        norm_ctx = (
+            tracker.track_function(
+                "weight_normalization",
+                "Weight Normalization",
+                "normalize_requirement_weights",
+            )
+            if tracker
+            else nullcontext()
         )
+        with norm_ctx:
+            normalized_requirements = normalize_requirement_weights(result.requirements)
+        profile_ctx = (
+            tracker.track_function(
+                "draft_profile",
+                "Draft Profile",
+                "JobProfile.build",
+            )
+            if tracker
+            else nullcontext()
+        )
+        with profile_ctx:
+            return JobProfile(
+                job_title=result.job_title,
+                requirements=normalized_requirements,
+            )
     raise ValueError(
         "Invalid job analysis response after two retries: "
         + "; ".join(dict.fromkeys(last_errors))

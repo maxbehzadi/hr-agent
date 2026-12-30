@@ -126,3 +126,108 @@ export interface CandidateRecord {
   report: CandidateReport | null;
   lastError: string | null;
 }
+
+export type ExecutionWorkflow =
+  | "job_analysis"
+  | "resume_assessment"
+  | "interview_preparation"
+  | "interview_evaluation";
+
+export type ExecutionEventType =
+  | "workflow_started"
+  | "step_started"
+  | "step_completed"
+  | "llm_call_started"
+  | "llm_call_completed"
+  | "tool_call_started"
+  | "tool_call_completed"
+  | "function_started"
+  | "function_completed"
+  | "validation_failed"
+  | "retry_started"
+  | "workflow_completed"
+  | "workflow_failed";
+
+export type ExecutionOperationType =
+  | "workflow"
+  | "step"
+  | "llm_call"
+  | "tool_call"
+  | "function_execution"
+  | "validation"
+  | "retry";
+
+export type ExecutionNodeStatus =
+  | "idle"
+  | "pending"
+  | "running"
+  | "completed"
+  | "retrying"
+  | "failed";
+
+export interface ExecutionPipelineStage {
+  id: string;
+  label: string;
+}
+
+export interface ExecutionEvent {
+  run_id: string;
+  sequence: number;
+  event_id: string;
+  timestamp: string;
+  event_type: ExecutionEventType;
+  workflow: ExecutionWorkflow;
+  step: string;
+  step_label: string;
+  operation: string;
+  type: ExecutionOperationType;
+  status: ExecutionNodeStatus;
+  attempt: number;
+  duration_ms: number | null;
+  model: string | null;
+  error_category: string | null;
+  pipeline: ExecutionPipelineStage[] | null;
+}
+
+export interface ExecutionStepState {
+  id: string;
+  label: string;
+  status: ExecutionNodeStatus;
+  operation: string | null;
+  type: ExecutionOperationType | null;
+  attempt: number;
+  callCount: number;
+  durationMs: number | null;
+  model: string | null;
+  errorCategory: string | null;
+}
+
+export interface ExecutionRunState {
+  runId: string;
+  workflow: ExecutionWorkflow;
+  status: ExecutionNodeStatus;
+  steps: ExecutionStepState[];
+  currentStepId: string | null;
+  currentOperation: string | null;
+  currentType: ExecutionOperationType | null;
+  model: string | null;
+  attempt: number;
+  retryCount: number;
+  errorCategory: string | null;
+  startedAtMs: number;
+  durationMs: number | null;
+  lastSequence: number;
+  seenEventIds: Record<string, true>;
+}
+
+export interface ExecutionSnapshot {
+  active_run_id: string | null;
+  latest_run_id: string | null;
+  events: ExecutionEvent[];
+}
+
+export type ExecutionConnectionState =
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "disconnected";

@@ -1,15 +1,25 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useReducer, useState } from "react";
+import {
+  applyExecutionEvent,
+  applyExecutionSnapshot,
+  EXECUTION_EVENT_TYPES,
+  initialExecutionState,
+  resetExecutionState,
+  type ExecutionVisualizerState,
+} from "@/lib/execution-reducer";
 import type {
   CandidateAssessment,
   CandidateRecord,
   CandidateReport,
+  ExecutionConnectionState,
+  ExecutionEvent,
   HealthStatus,
   JobProfile,
   WorkflowStatus,
 } from "@/lib/types";
-import { api } from "@/services/api";
+import { api, getExecutionEventsUrl } from "@/services/api";
 
 const SESSION_KEY = "hr-interview-agent-workflow-v2";
 
@@ -24,6 +34,9 @@ interface AppContextValue {
   health: HealthStatus | null;
   healthError: string | null;
   refreshHealth: () => Promise<void>;
+  execution: ExecutionVisualizerState;
+  executionConnection: ExecutionConnectionState;
+  clearExecution: () => void;
   jobProfile: JobProfile | null;
   jobSourceText: string;
   candidates: CandidateRecord[];
@@ -65,11 +78,36 @@ function loadPersisted(): PersistedState {
   }
 }
 
+type ExecutionAction =
+  | { type: "event"; event: ExecutionEvent }
+  | { type: "snapshot"; snapshot: Parameters<typeof applyExecutionSnapshot>[1] }
+  | { type: "reset" };
+
+function executionReducer(
+  state: ExecutionVisualizerState,
+  action: ExecutionAction,
+): ExecutionVisualizerState {
+  if (action.type === "event") {
+    return applyExecutionEvent(state, action.event);
+  }
+  if (action.type === "snapshot") {
+    return applyExecutionSnapshot(state, action.snapshot);
+  }
+  return resetExecutionState();
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(emptyState);
   const [ready, setReady] = useState(false);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
+  const [execution, dispatchExecution] = useReducer(executionReducer, initialExecutionState);
+  const [executionConnection, setExecutionConnection] =
+    useState<ExecutionConnectionState>("disconnected");
+
+  const clearExecution = useCallback(() => {
+    dispatchExecution({ type: "reset" });
+  }, []);
 
   const refreshHealth = useCallback(async () => {
     try {
@@ -87,6 +125,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setReady(true);
     void refreshHealth();
   }, [refreshHealth]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof EventSource === "undefined") {
+      return;
+    }
+
+    let cancelled = false;
+    setExecutionConnection("connecting");
+
+    void api
+      .getLatestExecution()
+      .then((snapshot) => {
+        if (!cancelled) {
+          dispatchExecution({ type: "snapshot", snapshot });
+        }
+      })
+      .catch(() => {
+        // Non-fatal: EventSource will connect/retry independently.
+      });
+
+    const source = new EventSource(getExecutionEventsUrl());
+
+    const handleEvent = (message: MessageEvent<string>) => {
+      if (cancelled || !message.data) return;
+      try {
+        const parsed = JSON.parse(message.data) as ExecutionEvent;
+        dispatchExecution({ type: "event", event: parsed });
+      } catch {
+        // Ignore malformed SSE payload safely.
+      }
+    };
+
+    source.onopen = () => {
+      if (!cancelled) setExecutionConnection("connected");
+    };
+
+    source.onerror = () => {
+      if (!cancelled) setExecutionConnection("reconnecting");
+    };
+
+    for (const eventType of EXECUTION_EVENT_TYPES) {
+      source.addEventListener(eventType, handleEvent as EventListener);
+    }
+
+    return () => {
+      cancelled = true;
+      for (const eventType of EXECUTION_EVENT_TYPES) {
+        source.removeEventListener(eventType, handleEvent as EventListener);
+      }
+      source.close();
+      setExecutionConnection("disconnected");
+    };
+  }, []);
 
   useEffect(() => {
     if (!ready || typeof window === "undefined") return;
@@ -177,6 +268,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const resetWorkspace = useCallback(() => {
     setState(emptyState);
+    dispatchExecution({ type: "reset" });
     if (typeof window !== "undefined") {
       try {
         window.sessionStorage.removeItem(SESSION_KEY);
@@ -193,6 +285,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         health,
         healthError,
         refreshHealth,
+        execution,
+        executionConnection,
+        clearExecution,
         jobProfile: state.jobProfile,
         jobSourceText: state.jobSourceText,
         candidates: state.candidates,

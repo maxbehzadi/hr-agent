@@ -30,6 +30,15 @@ from api.models import (
     PrepareInterviewResponse,
     TranscriptEntryDTO,
 )
+from src.execution_events import (
+    ExecutionEventBus,
+    INTERVIEW_EVALUATION_PIPELINE,
+    INTERVIEW_PREPARATION_PIPELINE,
+    JOB_ANALYSIS_PIPELINE,
+    RESUME_ASSESSMENT_PIPELINE,
+    sanitize_error_category,
+    start_run,
+)
 
 try:
     import openai
@@ -98,9 +107,11 @@ class WorkflowService:
         mode: Literal["mock", "real"] | None = None,
         backend: Any | None = None,
         clock: Callable[[], float] | None = None,
+        event_bus: ExecutionEventBus | None = None,
     ):
         self.mode: Literal["mock", "real"] = mode or ("mock" if is_mock_mode_enabled() else "real")
         self.backend: Any | None = backend
+        self.event_bus: ExecutionEventBus = event_bus or ExecutionEventBus()
         self.unavailable_reason: str | None = None
         self._extract_fn: Callable[..., str] = mock_extract_document
 
@@ -233,24 +244,60 @@ class WorkflowService:
             detail=self.unavailable_reason if self.backend is None else None,
         )
 
+    def _emit_mock_stages(
+        self,
+        tracker: Any,
+        stages: list[tuple[str, str, str, str]],
+    ) -> None:
+        for step_id, label, operation, kind in stages:
+            if kind == "llm":
+                with tracker.track_llm(step_id, label, operation, model="mock-deterministic"):
+                    pass
+            else:
+                with tracker.track_function(step_id, label, operation):
+                    pass
+
     def analyze_job(
         self,
         *,
         text: str | None = None,
         file_bytes: bytes | None = None,
         filename: str | None = None,
+        run_id: str | None = None,
     ) -> JobProfileDTO:
         with self._lock:
-            backend = self._require_backend()
-            try:
-                extracted_text = self._extract_fn(text=text, file_bytes=file_bytes, filename=filename)
-                profile = backend.analyze_job(text=text, file_bytes=file_bytes, filename=filename)
-                dto = _to_job_profile_dto(profile)
-                self._draft_jobs[dto.job_id] = profile
-                self._job_descriptions[dto.job_id] = extracted_text
-                return dto
-            except Exception as exc:
-                raise self._translate_exception(exc) from exc
+            with start_run(
+                self.event_bus,
+                "job_analysis",
+                JOB_ANALYSIS_PIPELINE,
+                run_id=run_id,
+            ) as tracker:
+                try:
+                    backend = self._require_backend()
+                    profile = backend.analyze_job(text=text, file_bytes=file_bytes, filename=filename)
+                    dto = _to_job_profile_dto(profile)
+                    extracted_text = self._extract_fn(text=text, file_bytes=file_bytes, filename=filename)
+                    self._draft_jobs[dto.job_id] = profile
+                    self._job_descriptions[dto.job_id] = extracted_text
+                    if self.mode == "mock":
+                        self._emit_mock_stages(
+                            tracker,
+                            [
+                                ("document_reading", "Document Reading", "mock_extract_document", "fn"),
+                                ("context", "Context", "mock_prepare_context", "fn"),
+                                ("prompt_preparation", "Prompt Preparation", "mock_build_prompt", "fn"),
+                                ("llm_call", "LLM Call", "MockBackend.analyze_job", "llm"),
+                                ("validation", "Validation", "mock_validate_profile", "fn"),
+                                ("weight_normalization", "Weight Normalization", "normalize_requirement_weights", "fn"),
+                                ("draft_profile", "Draft Profile", "JobProfile.build", "fn"),
+                            ],
+                        )
+                    tracker.complete_workflow("draft_profile", "Draft Profile", "analyze_job")
+                    return dto
+                except Exception as exc:
+                    translated = self._translate_exception(exc)
+                    tracker.fail_workflow(sanitize_error_category(str(translated) or type(translated).__name__) or "execution_error")
+                    raise translated from exc
 
     def normalize_weights(self, weights: dict[str, float]) -> NormalizeWeightsResponse:
         from src.job_analyzer import normalize_weights as py_normalize_weights
@@ -319,26 +366,49 @@ class WorkflowService:
         text: str | None = None,
         file_bytes: bytes | None = None,
         filename: str | None = None,
+        run_id: str | None = None,
     ) -> CandidateAssessmentDTO:
         with self._lock:
-            backend = self._require_backend()
-            if not synthetic:
-                raise ValueError("Only synthetic candidate data (synthetic=true) is accepted.")
-            try:
-                profile = backend.get_job(job_id, profile_version)
-                assessment = backend.assess_resume(
-                    profile,
-                    candidate_name=candidate_name,
-                    synthetic=synthetic,
-                    text=text,
-                    file_bytes=file_bytes,
-                    filename=filename,
-                )
-                dto = _to_assessment_dto(assessment)
-                self._candidates[dto.candidate_id] = assessment
-                return dto
-            except Exception as exc:
-                raise self._translate_exception(exc) from exc
+            with start_run(
+                self.event_bus,
+                "resume_assessment",
+                RESUME_ASSESSMENT_PIPELINE,
+                run_id=run_id,
+            ) as tracker:
+                try:
+                    backend = self._require_backend()
+                    if not synthetic:
+                        raise ValueError("Only synthetic candidate data (synthetic=true) is accepted.")
+                    profile = backend.get_job(job_id, profile_version)
+                    assessment = backend.assess_resume(
+                        profile,
+                        candidate_name=candidate_name,
+                        synthetic=synthetic,
+                        text=text,
+                        file_bytes=file_bytes,
+                        filename=filename,
+                    )
+                    dto = _to_assessment_dto(assessment)
+                    self._candidates[dto.candidate_id] = assessment
+                    if self.mode == "mock":
+                        self._emit_mock_stages(
+                            tracker,
+                            [
+                                ("document_reading", "Document Reading", "mock_extract_document", "fn"),
+                                ("context", "Context", "mock_prepare_resume_context", "fn"),
+                                ("prompt_preparation", "Prompt Preparation", "mock_build_prompt", "fn"),
+                                ("llm_call", "LLM Call", "MockBackend.assess_resume", "llm"),
+                                ("evidence_validation", "Evidence Validation", "mock_validate_evidence", "fn"),
+                                ("weighted_scoring", "Weighted Scoring", "score_weighted_resume", "fn"),
+                                ("assessment_report", "Assessment Report", "record_candidate_assessment", "fn"),
+                            ],
+                        )
+                    tracker.complete_workflow("assessment_report", "Assessment Report", "assess_resume")
+                    return dto
+                except Exception as exc:
+                    translated = self._translate_exception(exc)
+                    tracker.fail_workflow(sanitize_error_category(str(translated) or type(translated).__name__) or "execution_error")
+                    raise translated from exc
 
     def get_candidate(self, candidate_id: str) -> CandidateAssessmentDTO:
         with self._lock:
@@ -355,39 +425,61 @@ class WorkflowService:
         job_id: str | None = None,
         profile_version: int | None = None,
         job_description: str | None = None,
+        run_id: str | None = None,
     ) -> PrepareInterviewResponse:
         with self._lock:
-            backend = self._require_backend()
-            candidate = self._candidates.get(candidate_id)
-            if candidate is None:
-                raise KeyError(f"Unknown candidate: {candidate_id}")
-            candidate_dto = _to_assessment_dto(candidate)
-            target_job_id = job_id or candidate_dto.job_id
-            target_version = profile_version or candidate_dto.profile_version
-            try:
-                profile = backend.get_job(target_job_id, target_version)
-                jd_text = (
-                    job_description.strip()
-                    if job_description and job_description.strip()
-                    else self._job_descriptions.get(target_job_id)
-                )
-                if not jd_text:
-                    profile_dto = _to_job_profile_dto(profile)
-                    jd_text = "\n".join(
-                        [f"Position: {profile_dto.job_title}"]
-                        + [f"- {req.original_text}" for req in profile_dto.requirements]
+            with start_run(
+                self.event_bus,
+                "interview_preparation",
+                INTERVIEW_PREPARATION_PIPELINE,
+                run_id=run_id,
+            ) as tracker:
+                try:
+                    backend = self._require_backend()
+                    candidate = self._candidates.get(candidate_id)
+                    if candidate is None:
+                        raise KeyError(f"Unknown candidate: {candidate_id}")
+                    candidate_dto = _to_assessment_dto(candidate)
+                    target_job_id = job_id or candidate_dto.job_id
+                    target_version = profile_version or candidate_dto.profile_version
+                    profile = backend.get_job(target_job_id, target_version)
+                    jd_text = (
+                        job_description.strip()
+                        if job_description and job_description.strip()
+                        else self._job_descriptions.get(target_job_id)
                     )
-                ready = backend.prepare_interview(candidate_id, profile, jd_text)
-                session_id = ready["session_id"]
-                self._session_to_candidate[session_id] = candidate_id
-                self._candidate_to_session[candidate_id] = session_id
-                return PrepareInterviewResponse(
-                    session_id=session_id,
-                    candidate_id=candidate_id,
-                    status="interview_ready",
-                )
-            except Exception as exc:
-                raise self._translate_exception(exc) from exc
+                    if not jd_text:
+                        profile_dto = _to_job_profile_dto(profile)
+                        jd_text = "\n".join(
+                            [f"Position: {profile_dto.job_title}"]
+                            + [f"- {req.original_text}" for req in profile_dto.requirements]
+                        )
+                    ready = backend.prepare_interview(candidate_id, profile, jd_text)
+                    session_id = ready["session_id"]
+                    self._session_to_candidate[session_id] = candidate_id
+                    self._candidate_to_session[candidate_id] = session_id
+                    if self.mode == "mock":
+                        self._emit_mock_stages(
+                            tracker,
+                            [
+                                ("job_profile", "Job Profile", "mock_validate_profile", "fn"),
+                                ("role_tasks", "Role Tasks", "mock_role_tasks", "fn"),
+                                ("context", "Context", "mock_prepare_question_context", "fn"),
+                                ("llm_call", "LLM Call", "MockBackend.prepare_interview", "llm"),
+                                ("question_validation", "Question Validation", "mock_validate_questions", "fn"),
+                                ("interview_ready", "Interview Ready", "create_interview_session", "fn"),
+                            ],
+                        )
+                    tracker.complete_workflow("interview_ready", "Interview Ready", "prepare_interview")
+                    return PrepareInterviewResponse(
+                        session_id=session_id,
+                        candidate_id=candidate_id,
+                        status="interview_ready",
+                    )
+                except Exception as exc:
+                    translated = self._translate_exception(exc)
+                    tracker.fail_workflow(sanitize_error_category(str(translated) or type(translated).__name__) or "execution_error")
+                    raise translated from exc
 
     def _is_expired_session(self, backend: Any, session_id: str) -> bool:
         try:
@@ -451,14 +543,35 @@ class WorkflowService:
                     raise InterviewExpiredError("Interview time has expired.") from exc
                 raise self._translate_exception(exc) from exc
 
-    def evaluate_interview(self, session_id: str) -> CandidateReportDTO:
+    def evaluate_interview(self, session_id: str, *, run_id: str | None = None) -> CandidateReportDTO:
         with self._lock:
-            backend = self._require_backend()
-            try:
-                report = backend.interviews.evaluate(session_id)
-                return _to_report_dto(report)
-            except Exception as exc:
-                raise self._translate_exception(exc) from exc
+            with start_run(
+                self.event_bus,
+                "interview_evaluation",
+                INTERVIEW_EVALUATION_PIPELINE,
+                run_id=run_id,
+            ) as tracker:
+                try:
+                    backend = self._require_backend()
+                    report = backend.interviews.evaluate(session_id)
+                    if self.mode == "mock":
+                        self._emit_mock_stages(
+                            tracker,
+                            [
+                                ("transcript_reading", "Transcript Reading", "mock_load_transcript", "fn"),
+                                ("rubric_preparation", "Rubric Preparation", "mock_build_rubric", "fn"),
+                                ("llm_call", "LLM Call", "MockBackend.evaluate", "llm"),
+                                ("validation", "Validation", "mock_validate_evaluations", "fn"),
+                                ("score_calculation", "Score Calculation", "calculate_interview_score", "fn"),
+                                ("final_report", "Final Report", "save_final_report", "fn"),
+                            ],
+                        )
+                    tracker.complete_workflow("final_report", "Final Report", "evaluate_interview")
+                    return _to_report_dto(report)
+                except Exception as exc:
+                    translated = self._translate_exception(exc)
+                    tracker.fail_workflow(sanitize_error_category(str(translated) or type(translated).__name__) or "execution_error")
+                    raise translated from exc
 
     def final_report(self, candidate_id: str) -> CandidateReportDTO:
         with self._lock:

@@ -1,13 +1,17 @@
 """Thin FastAPI integration layer for the HR Interview Agent educational MVP."""
 
+import asyncio
+from collections.abc import AsyncIterable
 import logging
 import os
 from typing import Annotated
 
+import anyio
 from fastapi import Depends, FastAPI, File, Form, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import ValidationError
 
 from api.errors import (
@@ -128,7 +132,7 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
         allow_origins=_get_cors_origins(),
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "Accept"],
+        allow_headers=["Content-Type", "Accept", "Last-Event-ID", "X-Execution-Run-Id"],
     )
 
     from api.security import RequestBoundary
@@ -225,9 +229,57 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
     def health(svc: ServiceDep) -> HealthResponse:
         return svc.health()
 
+    # Real-time execution events (SSE)
+    @app.get("/api/execution/events", response_class=EventSourceResponse)
+    async def stream_execution_events(
+        request: Request,
+        svc: ServiceDep,
+        run_id: Annotated[str | None, Query()] = None,
+        since: Annotated[str | None, Query()] = None,
+    ) -> AsyncIterable[ServerSentEvent]:
+        since_id = request.headers.get("last-event-id") or since
+        loop = asyncio.get_running_loop()
+        replay, subscriber = svc.event_bus.subscribe(
+            loop,
+            run_id=run_id,
+            since_event_id=since_id,
+        )
+        try:
+            yield ServerSentEvent(comment="connected", retry=2000)
+            for event in replay:
+                yield ServerSentEvent(
+                    data=event.model_dump(mode="json"),
+                    event=event.event_type,
+                    id=event.event_id,
+                )
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    event = await asyncio.wait_for(subscriber.queue.get(), timeout=15.0)
+                    yield ServerSentEvent(
+                        data=event.model_dump(mode="json"),
+                        event=event.event_type,
+                        id=event.event_id,
+                    )
+                except TimeoutError:
+                    yield ServerSentEvent(comment="keepalive")
+        except asyncio.CancelledError:
+            return
+        finally:
+            svc.event_bus.unsubscribe(subscriber)
+
+    @app.get("/api/execution/latest")
+    def get_latest_execution(
+        svc: ServiceDep,
+        run_id: Annotated[str | None, Query()] = None,
+    ) -> dict:
+        return svc.event_bus.snapshot(run_id=run_id)
+
     # Job analysis
     @app.post("/api/jobs/analyze", response_model=JobProfileDTO)
     async def analyze_job(
+        request: Request,
         svc: ServiceDep,
         text: Annotated[str | None, Form(max_length=100000)] = None,
         file: Annotated[UploadFile | None, File()] = None,
@@ -236,7 +288,15 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
         if text is not None and not text.strip() and file is None:
             raise ValueError("Job description text cannot be empty.")
         clean_text = text if (text is not None and text.strip()) else (text if file is None else None)
-        return svc.analyze_job(text=clean_text, file_bytes=file_bytes, filename=filename)
+        run_id = request.headers.get("x-execution-run-id")
+        return await anyio.to_thread.run_sync(
+            lambda: svc.analyze_job(
+                text=clean_text,
+                file_bytes=file_bytes,
+                filename=filename,
+                run_id=run_id,
+            )
+        )
 
     @app.post("/api/jobs/normalize-weights", response_model=NormalizeWeightsResponse)
     def normalize_job_weights(
@@ -269,6 +329,7 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
     # Resume assessment
     @app.post("/api/candidates/assess", response_model=CandidateAssessmentDTO)
     async def assess_candidate(
+        request: Request,
         svc: ServiceDep,
         job_id: Annotated[str, Form()],
         profile_version: Annotated[int, Form(ge=1)],
@@ -281,14 +342,18 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
         if text is not None and not text.strip() and file is None:
             raise ValueError("Resume text cannot be empty.")
         clean_text = text if (text is not None and text.strip()) else (text if file is None else None)
-        return svc.assess_resume(
-            job_id=job_id,
-            profile_version=profile_version,
-            candidate_name=candidate_name,
-            synthetic=synthetic,
-            text=clean_text,
-            file_bytes=file_bytes,
-            filename=filename,
+        run_id = request.headers.get("x-execution-run-id")
+        return await anyio.to_thread.run_sync(
+            lambda: svc.assess_resume(
+                job_id=job_id,
+                profile_version=profile_version,
+                candidate_name=candidate_name,
+                synthetic=synthetic,
+                text=clean_text,
+                file_bytes=file_bytes,
+                filename=filename,
+                run_id=run_id,
+            )
         )
 
     @app.get("/api/candidates/{candidate_id}", response_model=CandidateAssessmentDTO)
@@ -298,6 +363,7 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
     # Interview
     @app.post("/api/interviews/prepare", response_model=PrepareInterviewResponse)
     def prepare_interview(
+        request: Request,
         payload: PrepareInterviewRequest,
         svc: ServiceDep,
     ) -> PrepareInterviewResponse:
@@ -306,6 +372,7 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
             job_id=payload.job_id,
             profile_version=payload.profile_version,
             job_description=payload.job_description,
+            run_id=request.headers.get("x-execution-run-id"),
         )
 
     @app.post("/api/interviews/start", response_model=InterviewStateDTO)
@@ -336,8 +403,8 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
         return svc.skip_question(session_id, payload.question_id)
 
     @app.post("/api/interviews/{session_id}/evaluate", response_model=CandidateReportDTO)
-    def evaluate_interview(session_id: str, svc: ServiceDep) -> CandidateReportDTO:
-        return svc.evaluate_interview(session_id)
+    def evaluate_interview(request: Request, session_id: str, svc: ServiceDep) -> CandidateReportDTO:
+        return svc.evaluate_interview(session_id, run_id=request.headers.get("x-execution-run-id"))
 
     # Reports
     @app.get("/api/candidates/{candidate_id}/report", response_model=CandidateReportDTO)
