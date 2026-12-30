@@ -3,8 +3,8 @@
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   FileUp,
   Info,
   Loader2,
@@ -13,16 +13,28 @@ import {
 } from "lucide-react";
 import { useAppData } from "@/components/app-provider";
 import { PageHeader } from "@/components/page-header";
-import { EvidenceBadge, WorkflowStatusBadge } from "@/components/status";
+import { WorkflowStatusBadge } from "@/components/status";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/field";
 import { sampleStrongResume, sampleWeakResume } from "@/lib/mock-data";
-import type { CandidateAssessment, EvidenceStatus } from "@/lib/types";
+import { extractSkillGaps, summarizeRejectionFeedback } from "@/lib/report-summary";
+import type { CandidateAssessment, CandidateRecord } from "@/lib/types";
 import { api, ApiError } from "@/services/api";
 
 type InputMode = "text" | "pdf";
+
+function getPrepStatusLabel(record: CandidateRecord, isPreparing: boolean): string {
+  if (isPreparing) return "Preparing interview…";
+  if (record.status === "error") return "Preparation error";
+  if (record.status === "evaluated") return "Interview evaluated";
+  if (record.status === "interview_completed") return "Interview completed";
+  if (record.status === "interview_in_progress") return "Interview in progress";
+  if (record.status === "interview_ready" || record.sessionId) return "Interview ready";
+  if (record.assessment.status === "resume_rejected") return "Not eligible for interview";
+  return "Pending interview prep";
+}
 
 export default function CandidatesPage() {
   const {
@@ -42,18 +54,19 @@ export default function CandidatesPage() {
   const [preparingId, setPreparingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
   const preparingRef = useRef<Set<string>>(new Set());
 
   const isJobApproved = jobProfile?.approval_status === "approved";
 
-  const reqLookup = new Map(
-    (jobProfile?.requirements ?? []).map((req) => [req.requirement_id, req]),
-  );
+  const activeRecord =
+    candidates.find((item) => item.assessment.candidate_id === selectedCandidateId) ??
+    candidates[0] ??
+    null;
 
   const prepareInterviewFor = useCallback(
-    async (assessment: CandidateAssessment) => {
-      if (!jobProfile || preparingRef.current.has(assessment.candidate_id)) return;
+    async (assessment: CandidateAssessment): Promise<boolean> => {
+      if (!jobProfile || preparingRef.current.has(assessment.candidate_id)) return false;
       preparingRef.current.add(assessment.candidate_id);
       setPreparingId(assessment.candidate_id);
       try {
@@ -64,6 +77,7 @@ export default function CandidatesPage() {
           jobDescription: jobSourceText || undefined,
         });
         setCandidateSession(assessment.candidate_id, prepared.session_id, prepared.status);
+        return true;
       } catch (err) {
         const msg =
           err instanceof ApiError
@@ -72,6 +86,7 @@ export default function CandidatesPage() {
               ? err.message
               : "Could not prepare interview.";
         setCandidateStatus(assessment.candidate_id, "error", msg);
+        return false;
       } finally {
         preparingRef.current.delete(assessment.candidate_id);
         setPreparingId((current) => (current === assessment.candidate_id ? null : current));
@@ -113,16 +128,21 @@ export default function CandidatesPage() {
       });
 
       upsertCandidateAssessment(assessment);
-      setExpandedId(assessment.candidate_id);
+      setSelectedCandidateId(assessment.candidate_id);
       setCandidateName("");
       setResumeText("");
       setResumeFile(null);
 
       if (assessment.status === "interview_eligible") {
         setSuccess(
-          `${assessment.candidate_name} scored ${assessment.ats_score}% (${assessment.status}). Preparing the simulated interview…`,
+          `${assessment.candidate_name} scored ${assessment.ats_score}%. Preparing simulated interview…`,
         );
-        await prepareInterviewFor(assessment);
+        const ok = await prepareInterviewFor(assessment);
+        setSuccess(
+          ok
+            ? `${assessment.candidate_name} scored ${assessment.ats_score}%. Simulated interview ready.`
+            : "",
+        );
       } else {
         setSuccess(
           `${assessment.candidate_name} assessed (${assessment.ats_score}%). Educational simulation status: Resume Rejected.`,
@@ -142,62 +162,33 @@ export default function CandidatesPage() {
     }
   };
 
-  const renderGroup = (
-    title: string,
-    status: EvidenceStatus,
-    items: CandidateAssessment["requirements"],
-  ) => {
-    const filtered = items.filter((item) => item.status === status);
-    if (!filtered.length) return null;
-    return (
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider subtle">{title}</h4>
-          <Badge tone="slate">{filtered.length}</Badge>
-        </div>
-        {filtered.map((item) => {
-          const req = reqLookup.get(item.requirement_id);
-          return (
-            <div
-              key={item.requirement_id}
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold">{req?.skill_name ?? item.requirement_id}</span>
-                  {req && (
-                    <span className="mono text-[11px] subtle">weight {req.proposed_weight}</span>
-                  )}
-                </div>
-                <EvidenceBadge status={item.status} />
-              </div>
-              {item.evidence ? (
-                <blockquote className="mt-2 rounded bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs italic subtle">
-                  “{item.evidence}”
-                </blockquote>
-              ) : (
-                <p className="mt-1 text-xs subtle">No supporting excerpt found in resume.</p>
-              )}
-              <p className="mt-1.5 text-xs subtle">{item.explanation}</p>
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
+  const activeGaps = activeRecord
+    ? extractSkillGaps(activeRecord.assessment, jobProfile)
+    : [];
+  const activeIsPreparing = activeRecord
+    ? preparingId === activeRecord.assessment.candidate_id
+    : false;
+
+  const mainResultBadge = activeRecord
+    ? activeRecord.status === "error"
+      ? { label: "Assessment Error", tone: "rose" as const }
+      : activeRecord.assessment.status === "interview_eligible"
+        ? { label: "Matched", tone: "teal" as const }
+        : { label: "Rejected", tone: "rose" as const }
+    : null;
 
   return (
     <>
       <PageHeader
         eyebrow="Step 2 / Screening & ATS"
         title="Resume assessment & ATS results."
-        description="Assess multiple synthetic candidate resumes sequentially against the approved job profile. Scores and eligibility come directly from the backend."
+        description="Assess synthetic candidate resumes sequentially against the approved job profile. Only concise score summaries and evidence gaps appear here."
       />
 
       {!isJobApproved && (
         <div
           role="alert"
-          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
         >
           <span>No approved job profile is active. Analyze and approve a role first.</span>
           <Link
@@ -210,9 +201,9 @@ export default function CandidatesPage() {
       )}
 
       {isJobApproved && jobProfile && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 text-sm">
-          <div>
-            <span className="subtle">Assessing against approved role: </span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-2.5 text-sm">
+          <div className="min-w-0 truncate">
+            <span className="subtle">Approved role: </span>
             <strong>{jobProfile.job_title}</strong>
             <span className="mono ml-2 text-xs subtle">v{jobProfile.version}</span>
           </div>
@@ -220,10 +211,11 @@ export default function CandidatesPage() {
         </div>
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[0.82fr_1.18fr]">
-        <Card className="p-5 sm:p-7">
-          <p className="eyebrow mb-2">01 / Submit synthetic resume</p>
-          <h2 id="assess-heading" className="section-title mb-5">
+      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr] xl:items-stretch">
+        {/* Left column strictly defines desktop row height */}
+        <Card data-testid="resume-submit-card" className="flex flex-col p-5 sm:p-6">
+          <p className="eyebrow mb-1.5">01 / Submit synthetic resume</p>
+          <h2 id="assess-heading" className="section-title mb-4">
             Assess candidate
           </h2>
 
@@ -249,7 +241,7 @@ export default function CandidatesPage() {
             <fieldset className="space-y-2" disabled={!isJobApproved || submitting}>
               <legend className="field-label">Resume input format</legend>
               <div className="flex flex-wrap gap-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-semibold has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 dark:has-[:checked]:bg-teal-950/60">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-semibold has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 dark:has-[:checked]:bg-teal-950/60">
                   <input
                     type="radio"
                     name="resume-input-mode"
@@ -263,7 +255,7 @@ export default function CandidatesPage() {
                   />
                   Paste text
                 </label>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm font-semibold has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 dark:has-[:checked]:bg-teal-950/60">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-semibold has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 dark:has-[:checked]:bg-teal-950/60">
                   <input
                     type="radio"
                     name="resume-input-mode"
@@ -282,7 +274,7 @@ export default function CandidatesPage() {
 
             {inputMode === "text" ? (
               <div>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <label className="field-label mb-0" htmlFor="candidate-resume-text">
                     Resume text
                   </label>
@@ -316,7 +308,7 @@ export default function CandidatesPage() {
                 <Textarea
                   id="candidate-resume-text"
                   name="resume_text"
-                  className="min-h-48"
+                  className="min-h-40"
                   value={resumeText}
                   onChange={(e) => {
                     setResumeText(e.target.value);
@@ -341,7 +333,9 @@ export default function CandidatesPage() {
                       {resumeFile ? resumeFile.name : "Choose a .pdf or .txt resume"}
                     </span>
                     <span className="text-xs subtle">
-                      {resumeFile ? `${(resumeFile.size / 1024).toFixed(1)} KB selected` : "No OCR — text-based PDFs only."}
+                      {resumeFile
+                        ? `${(resumeFile.size / 1024).toFixed(1)} KB selected`
+                        : "No OCR — text-based PDFs only."}
                     </span>
                   </label>
                   <input
@@ -362,14 +356,14 @@ export default function CandidatesPage() {
 
             <Button type="submit" disabled={!isJobApproved || submitting} className="w-full">
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />}
-              {submitting ? "Assessing resume (LLM may take a moment)…" : "Assess resume"}
+              {submitting ? "Assessing resume…" : "Assess resume"}
             </Button>
           </form>
 
           {error && (
             <div
               role="alert"
-              className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200"
+              className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200"
             >
               <strong>Assessment error:</strong> {error}
             </div>
@@ -378,156 +372,209 @@ export default function CandidatesPage() {
           {success && (
             <p
               role="status"
-              className="mt-4 rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm text-teal-800 dark:border-teal-900 dark:bg-teal-950/60 dark:text-teal-200"
+              className="mt-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2.5 text-xs text-teal-800 dark:border-teal-900 dark:bg-teal-950/60 dark:text-teal-200"
             >
               {success}
             </p>
           )}
 
-          <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed subtle">
+          <p className="mt-auto flex items-start gap-2 pt-4 text-xs leading-relaxed subtle">
             <Info size={14} className="mt-0.5 shrink-0" />
             <span>
-              Educational simulation: only synthetic resumes are permitted. Document or model errors never produce a
-              simulated rejection.
+              Educational simulation: synthetic resumes only. Document or model errors never produce a simulated
+              rejection.
             </span>
           </p>
         </Card>
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="eyebrow mb-2">02 / ATS results</p>
-              <h2 className="section-title">
-                Assessed candidates <span className="font-normal subtle">({candidates.length})</span>
-              </h2>
+        {/* Right column matches left form height exactly on desktop; only internal gaps scroll */}
+        <div className="relative xl:min-h-0">
+          <Card
+            data-testid="resume-result-card"
+            className="flex flex-col overflow-hidden p-5 sm:p-6 xl:absolute xl:inset-0"
+          >
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="eyebrow mb-1">02 / ATS result</p>
+                <h2 className="section-title">
+                  Assessment summary
+                  {candidates.length > 0 && (
+                    <span className="ml-1.5 text-sm font-normal subtle">({candidates.length})</span>
+                  )}
+                </h2>
+              </div>
+
+              {candidates.length > 1 && (
+                <select
+                  aria-label="Select assessed candidate"
+                  className="max-w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-semibold"
+                  value={activeRecord?.assessment.candidate_id ?? ""}
+                  onChange={(e) => setSelectedCandidateId(e.target.value)}
+                >
+                  {candidates.map((item) => (
+                    <option key={item.assessment.candidate_id} value={item.assessment.candidate_id}>
+                      {item.assessment.candidate_name} ({item.assessment.ats_score}%)
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-          </div>
 
-          {!candidates.length ? (
-            <Card className="p-8 text-center text-sm subtle">
-              No resumes assessed yet. Submit a synthetic candidate resume on the left to view ATS results.
-            </Card>
-          ) : (
-            candidates.map((record) => {
-              const { assessment } = record;
-              const isExpanded =
-                expandedId === assessment.candidate_id || candidates[0]?.assessment.candidate_id === assessment.candidate_id && expandedId === null;
-              const isPreparing = preparingId === assessment.candidate_id;
-
-              return (
-                <Card key={assessment.candidate_id} className="overflow-hidden">
-                  <div className="flex flex-wrap items-start gap-4 p-5">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-bold">{assessment.candidate_name}</h3>
-                        <WorkflowStatusBadge status={record.status} />
-                      </div>
-                      <p className="mt-1 text-xs subtle">{assessment.feedback}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="display text-3xl">{assessment.ats_score}%</p>
-                      <p className="text-[10px] font-bold uppercase tracking-wider subtle">ATS score</p>
+            {!activeRecord ? (
+              <div className="mt-4 flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border)] p-8 text-center text-sm subtle">
+                No resumes assessed yet. Submit a synthetic candidate resume on the left to view the compact ATS
+                summary.
+              </div>
+            ) : (
+              <>
+                {/* Result Header & Main Score */}
+                <div className="mt-4 flex shrink-0 items-start justify-between gap-4 border-t border-[var(--border)] pt-4">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-lg font-bold">
+                      {activeRecord.assessment.candidate_name}
+                    </h3>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      {mainResultBadge && (
+                        <Badge tone={mainResultBadge.tone} data-testid="candidate-main-status">
+                          {mainResultBadge.label}
+                        </Badge>
+                      )}
+                      <span className="text-xs subtle">
+                        {getPrepStatusLabel(activeRecord, activeIsPreparing)}
+                      </span>
                     </div>
                   </div>
+                  <div className="shrink-0 text-right">
+                    <p className="display text-4xl leading-none" data-testid="candidate-ats-score">
+                      {activeRecord.assessment.ats_score}%
+                    </p>
+                    <p className="mt-1 text-[10px] font-bold uppercase tracking-wider subtle">
+                      ATS score
+                    </p>
+                  </div>
+                </div>
 
-                  {assessment.status === "resume_rejected" && (
-                    <div className="mx-5 mb-4 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-base">Resume Rejected</strong>
-                        <Badge tone="rose">Educational simulation</Badge>
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed">{assessment.feedback}</p>
+                {/* Compact Rejection or Prep Error notice */}
+                {activeRecord.assessment.status === "resume_rejected" && (
+                  <div className="mt-3 shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong>Resume Rejected</strong>
+                      <Badge tone="rose">Educational simulation</Badge>
                     </div>
-                  )}
+                    <p className="mt-1 leading-relaxed">
+                      {summarizeRejectionFeedback(activeRecord.assessment)}
+                    </p>
+                  </div>
+                )}
 
-                  {assessment.mandatory_warnings.length > 0 && (
-                    <div className="mx-5 mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                      <p className="mb-1 flex items-center gap-1.5 font-bold">
-                        <AlertTriangle size={14} /> Mandatory skill warnings
-                      </p>
-                      <ul className="space-y-1 pl-5 list-disc">
-                        {assessment.mandatory_warnings.map((warning) => (
-                          <li key={warning}>{warning}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {record.status === "error" && record.lastError && (
-                    <div
-                      role="alert"
-                      className="mx-5 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
-                    >
-                      <span>Interview preparation failed: {record.lastError}</span>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => void prepareInterviewFor(assessment)}
-                        disabled={isPreparing}
-                      >
-                        <RefreshCw size={13} /> Retry preparation
-                      </Button>
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-3">
-                    <button
+                {activeRecord.status === "error" && activeRecord.lastError && (
+                  <div
+                    role="alert"
+                    className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
+                  >
+                    <span className="min-w-0 flex-1">
+                      Interview preparation failed: {activeRecord.lastError}
+                    </span>
+                    <Button
                       type="button"
-                      className="text-xs font-bold text-teal-700 hover:underline dark:text-teal-300"
-                      onClick={() =>
-                        setExpandedId(isExpanded ? "__none__" : assessment.candidate_id)
-                      }
-                      aria-expanded={isExpanded}
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void prepareInterviewFor(activeRecord.assessment)}
+                      disabled={activeIsPreparing}
                     >
-                      {isExpanded ? "Hide requirement breakdown" : "Show requirement breakdown"}
-                    </button>
+                      <RefreshCw size={13} /> Retry
+                    </Button>
+                  </div>
+                )}
 
-                    <div className="flex flex-wrap items-center gap-3">
-                      {isPreparing && (
-                        <span className="inline-flex items-center gap-1.5 text-xs subtle">
-                          <Loader2 size={13} className="animate-spin" /> Preparing interview (LLM may take a moment)…
-                        </span>
-                      )}
-                      {assessment.status === "interview_eligible" && !record.sessionId && !isPreparing && (
+                {/* Internal scrollable Missing & Partial Skills section */}
+                <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-[var(--border)] pt-3.5">
+                  <div className="flex shrink-0 items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider subtle">
+                      Missing &amp; partial skills
+                    </h4>
+                    {activeGaps.length > 0 && <Badge tone="slate">{activeGaps.length}</Badge>}
+                  </div>
+
+                  {activeGaps.length === 0 ? (
+                    <p
+                      data-testid="no-evidence-gaps"
+                      className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-teal-700 dark:text-teal-300"
+                    >
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                      No evidence gaps identified.
+                    </p>
+                  ) : (
+                    <ul
+                      data-testid="candidate-skill-gaps"
+                      className="mt-2.5 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1"
+                    >
+                      {activeGaps.map((gap) => (
+                        <li
+                          key={gap.requirementId}
+                          className="flex flex-col gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3 py-2 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold text-[var(--text)]">
+                              {gap.skillName}
+                              {gap.priority === "mandatory" && (
+                                <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                                  Mandatory
+                                </span>
+                              )}
+                            </span>
+                            <Badge tone={gap.status === "partial" ? "amber" : "rose"}>
+                              {gap.status === "partial" ? "Partial" : "No Evidence"}
+                            </Badge>
+                          </div>
+                          <p className="subtle">{gap.summary}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {/* Compact Footer Actions */}
+                <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
+                  <Link
+                    href={`/results?candidate=${encodeURIComponent(activeRecord.assessment.candidate_id)}`}
+                    className="text-xs font-bold text-[var(--text)] hover:text-teal-700 dark:hover:text-teal-300"
+                  >
+                    View report
+                  </Link>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {activeIsPreparing && (
+                      <span className="inline-flex items-center gap-1.5 text-xs subtle">
+                        <Loader2 size={13} className="animate-spin" /> Preparing…
+                      </span>
+                    )}
+                    {activeRecord.assessment.status === "interview_eligible" &&
+                      !activeRecord.sessionId &&
+                      !activeIsPreparing && (
                         <Button
                           type="button"
                           variant="secondary"
                           size="sm"
-                          onClick={() => void prepareInterviewFor(assessment)}
+                          onClick={() => void prepareInterviewFor(activeRecord.assessment)}
                         >
                           Prepare interview
                         </Button>
                       )}
-                      {record.sessionId && (
-                        <Link
-                          href={`/interview?candidate=${encodeURIComponent(assessment.candidate_id)}&session=${encodeURIComponent(record.sessionId)}`}
-                          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-teal-700 px-3 text-xs font-bold text-white hover:bg-teal-800"
-                        >
-                          {record.status === "evaluated" ? "View interview" : "Open interview"}
-                          <ArrowRight size={13} />
-                        </Link>
-                      )}
+                    {activeRecord.sessionId && (
                       <Link
-                        href={`/results?candidate=${encodeURIComponent(assessment.candidate_id)}`}
-                        className="text-xs font-bold text-[var(--text)] hover:text-teal-700"
+                        href={`/interview?candidate=${encodeURIComponent(activeRecord.assessment.candidate_id)}&session=${encodeURIComponent(activeRecord.sessionId)}`}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-teal-700 px-3 text-xs font-bold text-white hover:bg-teal-800"
                       >
-                        Report
+                        {activeRecord.status === "evaluated" ? "View interview" : "Open interview"}
+                        <ArrowRight size={13} />
                       </Link>
-                    </div>
+                    )}
                   </div>
-
-                  {isExpanded && (
-                    <div className="space-y-4 border-t border-[var(--border)] bg-[var(--surface-muted)] p-5">
-                      {renderGroup("Matched requirements", "matched", assessment.requirements)}
-                      {renderGroup("Partially matched", "partial", assessment.requirements)}
-                      {renderGroup("Unsupported / no evidence", "no_evidence", assessment.requirements)}
-                    </div>
-                  )}
-                </Card>
-              );
-            })
-          )}
+                </div>
+              </>
+            )}
+          </Card>
         </div>
       </div>
     </>

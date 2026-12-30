@@ -137,19 +137,21 @@ const evaluatedReport: CandidateReport = {
   session_id: "sess-1",
   transcript: [
     { question_id: "q1", question: "Explain Python decisions.", answer: "Used modular services.", skipped: false },
+    { question_id: "q2", question: "Explain API validation.", answer: "Used Pydantic schemas.", skipped: false },
+    { question_id: "q3", question: "Explain testing.", answer: "Wrote pytest unit tests.", skipped: false },
+    { question_id: "q4", question: "Explain error handling.", answer: "Typed exceptions.", skipped: false },
+    { question_id: "q5", question: "Explain deployment.", answer: null, skipped: true },
   ],
   answer_evaluations: [
-    {
-      question_id: "q1",
-      score: 3,
-      justification: "Practical architecture explanation.",
-      strengths: ["Clear modularity"],
-      missing_elements: ["Testing details"],
-    },
+    { question_id: "q1", score: 3, justification: "Practical architecture explanation.", strengths: ["Clear modularity"], missing_elements: ["Testing details"] },
+    { question_id: "q2", score: 4, justification: "Strong schema validation.", strengths: ["Validation"], missing_elements: [] },
+    { question_id: "q3", score: 3, justification: "Solid unit test strategy.", strengths: ["Testing"], missing_elements: ["Edge cases"] },
+    { question_id: "q4", score: 2, justification: "Basic error handling.", strengths: [], missing_elements: ["Retry strategy"] },
+    { question_id: "q5", score: 0, justification: "Unanswered.", strengths: [], missing_elements: ["No answer supplied"] },
   ],
-  interview_score: 75,
-  technical_strengths: ["Clear modularity"],
-  technical_weaknesses: ["Testing details"],
+  interview_score: 60,
+  technical_strengths: ["Clear modularity", "Validation", "Testing"],
+  technical_weaknesses: ["Testing details", "Edge cases", "Retry strategy", "No answer supplied"],
   status: "evaluated",
 };
 
@@ -251,7 +253,7 @@ describe("JobDescriptionPage", () => {
 });
 
 describe("CandidatesPage", () => {
-  it("displays ATS results and auto-prepares interview for eligible candidates", async () => {
+  it("displays compact ATS summary with only gaps and auto-prepares interview for eligible candidates", async () => {
     const user = userEvent.setup();
     seedSession({ jobProfile: approvedJob });
     vi.mocked(api.assessCandidate).mockResolvedValue(eligibleAssessment);
@@ -270,10 +272,12 @@ describe("CandidatesPage", () => {
     await user.click(screen.getByRole("button", { name: /load eligible sample/i }));
     await user.click(screen.getByRole("button", { name: /assess resume/i }));
 
-    expect(await screen.findByText("80%")).toBeInTheDocument();
-    expect(screen.getByText(/4 years of Python development/)).toBeInTheDocument();
-    expect(screen.getByText(/Built APIs with Flask/)).toBeInTheDocument();
-    expect(screen.getByText(/weight 60/i)).toBeInTheDocument();
+    expect(await screen.findByTestId("candidate-ats-score")).toHaveTextContent("80%");
+    expect(screen.getByTestId("candidate-main-status")).toHaveTextContent("Matched");
+    // Only partial/missing skills shown; matched evidence and weights hidden from default view
+    expect(screen.getByTestId("candidate-skill-gaps")).toHaveTextContent("FastAPI");
+    expect(screen.queryByText(/4 years of Python development/)).toBeNull();
+    expect(screen.queryByText(/weight 60/i)).toBeNull();
 
     await waitFor(() => {
       expect(api.prepareInterview).toHaveBeenCalledWith(
@@ -281,6 +285,35 @@ describe("CandidatesPage", () => {
       );
     });
     expect(await screen.findByRole("link", { name: /open interview/i })).toBeInTheDocument();
+  });
+
+  it("shows 'No evidence gaps identified.' when every requirement is matched and supports candidate selector", async () => {
+    const user = userEvent.setup();
+    const fullMatch: CandidateAssessment = {
+      ...eligibleAssessment,
+      candidate_id: "cand-full",
+      candidate_name: "Taylor Full (Synthetic)",
+      ats_score: 100,
+      requirements: eligibleAssessment.requirements.map((r) => ({ ...r, status: "matched" })),
+    };
+    seedSession({
+      jobProfile: approvedJob,
+      candidates: [
+        { assessment: fullMatch, status: "interview_ready", sessionId: "s-full", report: null, lastError: null },
+        { assessment: rejectedAssessment, status: "resume_rejected", sessionId: null, report: null, lastError: null },
+      ],
+    });
+
+    render(
+      <AppProvider>
+        <CandidatesPage />
+      </AppProvider>,
+    );
+
+    expect(await screen.findByTestId("no-evidence-gaps")).toHaveTextContent("No evidence gaps identified.");
+    const selector = screen.getByRole("combobox", { name: /select assessed candidate/i });
+    await user.selectOptions(selector, "cand-casey");
+    expect(screen.getByTestId("candidate-main-status")).toHaveTextContent("Rejected");
   });
 
   it("shows Resume Rejected with educational label on rejection and error alert on backend failure", async () => {
@@ -300,8 +333,8 @@ describe("CandidatesPage", () => {
     await user.click(screen.getByRole("button", { name: /assess resume/i }));
 
     expect(await screen.findByText("Resume Rejected")).toBeInTheDocument();
+    expect(screen.getByTestId("candidate-main-status")).toHaveTextContent("Rejected");
     expect(screen.getAllByText(/educational simulation/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/mandatory skill warnings/i)).toBeInTheDocument();
 
     // Now test infrastructure error — must show error alert, not another rejection
     await user.type(screen.getByLabelText(/synthetic candidate name/i), "Error Test (Synthetic)");
@@ -384,12 +417,21 @@ describe("InterviewPage", () => {
       expect(api.evaluateInterview).toHaveBeenCalledWith("sess-1");
     });
     expect(await screen.findByText(/evaluation complete/i)).toBeInTheDocument();
+    expect(screen.getByTestId("interview-final-score")).toHaveTextContent("60%");
+    expect(screen.getByTestId("interview-total-points")).toHaveTextContent("Total: 12/20");
+    const scoresList = screen.getByTestId("interview-question-scores");
+    expect(scoresList).toHaveTextContent("Question 1");
+    expect(scoresList).toHaveTextContent("Question 5");
+    expect(scoresList).toHaveTextContent("3/4");
+    expect(scoresList).toHaveTextContent("0/4");
+    expect(screen.queryByText(/Practical architecture explanation/i)).toBeNull();
     expect(screen.getByRole("link", { name: /view final report/i })).toBeInTheDocument();
   });
 });
 
 describe("ResultsPage", () => {
-  it("renders separate ATS and interview scores, question evaluations, and comparison table", async () => {
+  it("renders compact executive summary, collapsed details, and 4-column comparison table", async () => {
+    const user = userEvent.setup();
     seedSession({
       jobProfile: approvedJob,
       candidates: [
@@ -422,14 +464,28 @@ describe("ResultsPage", () => {
     );
 
     expect(await screen.findByTestId("report-ats-score")).toHaveTextContent("80%");
-    expect(screen.getByTestId("report-interview-score")).toHaveTextContent("75%");
-    expect(screen.getByText(/3 \/ 4/)).toBeInTheDocument();
-    expect(screen.getByText(/practical architecture explanation/i)).toBeInTheDocument();
+    expect(screen.getByTestId("report-interview-score")).toHaveTextContent("60%");
+    expect(screen.getByTestId("report-skill-gaps")).toHaveTextContent("FastAPI");
+    expect(screen.getByTestId("report-improvement-areas")).toHaveTextContent("Testing details");
+    expect(screen.getByTestId("report-improvement-areas")).toHaveTextContent("1 interview question unanswered.");
+
+    // Detailed backend record starts collapsed by default
+    const detailsEl = screen.getByText(/view detailed backend record/i).closest("details");
+    expect(detailsEl).not.toHaveAttribute("open");
+    await user.click(screen.getByText(/view detailed backend record/i));
+    expect(detailsEl).toHaveAttribute("open");
 
     const table = screen.getByRole("table");
     expect(table).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Candidate",
+      "ATS Score",
+      "Interview Score",
+      "Status",
+    ]);
     expect(await screen.findByRole("rowheader", { name: /alex morgan/i })).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: /casey patel/i })).toBeInTheDocument();
+    expect(table).toHaveTextContent("—");
   });
 });
 

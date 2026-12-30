@@ -19,6 +19,7 @@ import { WorkflowStatusBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/field";
+import { computeInterviewPoints } from "@/lib/report-summary";
 import type { InterviewState } from "@/lib/types";
 import { api, ApiError } from "@/services/api";
 
@@ -463,30 +464,87 @@ function InterviewWorkspace() {
                   )}
                 </div>
               ) : state?.status === "evaluated" ? (
-                <div className="space-y-5 py-8 text-center">
-                  <h2 className="section-title text-xl">Evaluation complete</h2>
-                  <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
-                    <div className="rounded-lg bg-[var(--surface-muted)] p-4">
-                      <p className="display text-3xl">{activeRecord.assessment.ats_score}%</p>
-                      <p className="mt-1 text-[10px] font-bold uppercase tracking-wider subtle">ATS score</p>
+                (() => {
+                  const points = computeInterviewPoints(activeRecord.report);
+                  return (
+                    <div className="space-y-5 py-2">
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
+                        <div>
+                          <p className="eyebrow mb-1">Interview result</p>
+                          <h2 className="section-title text-xl">Evaluation complete</h2>
+                          <p className="mt-0.5 text-sm subtle">
+                            {activeRecord.assessment.candidate_name}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-5">
+                          <div className="text-right">
+                            <p className="display text-4xl leading-none" data-testid="interview-final-score">
+                              {activeRecord.report?.interview_score !== null &&
+                              activeRecord.report?.interview_score !== undefined
+                                ? `${activeRecord.report.interview_score}%`
+                                : "—"}
+                            </p>
+                            <p className="mt-1 text-[10px] font-bold uppercase tracking-wider subtle">
+                              Interview score
+                            </p>
+                          </div>
+                          <div className="border-l border-[var(--border)] pl-5 text-right">
+                            <p className="mono text-lg font-bold" data-testid="interview-total-points">
+                              Total: {points.earned}/{points.max}
+                            </p>
+                            <p className="mt-0.5 text-[11px] subtle">
+                              ATS: {activeRecord.assessment.ats_score}%
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {points.rows.length > 0 && (
+                        <ul
+                          data-testid="interview-question-scores"
+                          className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]"
+                        >
+                          {points.rows.map((row) => {
+                            const barTone =
+                              row.score >= 3
+                                ? "bg-teal-600 dark:bg-teal-400"
+                                : row.score >= 1
+                                  ? "bg-amber-500 dark:bg-amber-400"
+                                  : "bg-rose-400 dark:bg-rose-500";
+                            return (
+                              <li
+                                key={row.questionId}
+                                className="flex items-center gap-4 px-4 py-2.5 text-sm"
+                              >
+                                <span className="w-28 shrink-0 font-semibold">
+                                  Question {row.number}
+                                </span>
+                                <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                                  <div
+                                    className={`h-full rounded-full ${barTone}`}
+                                    style={{ width: `${(row.score / row.max) * 100}%` }}
+                                  />
+                                </div>
+                                <span className="mono w-12 shrink-0 text-right font-bold">
+                                  {row.score}/{row.max}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                        <Link
+                          href={`/results?candidate=${encodeURIComponent(activeRecord.assessment.candidate_id)}`}
+                          className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-teal-700 px-5 text-sm font-bold text-white hover:bg-teal-800"
+                        >
+                          View final report <ArrowRight size={16} />
+                        </Link>
+                      </div>
                     </div>
-                    <div className="rounded-lg bg-[var(--surface-muted)] p-4">
-                      <p className="display text-3xl">
-                        {activeRecord.report?.interview_score !== null &&
-                        activeRecord.report?.interview_score !== undefined
-                          ? `${activeRecord.report.interview_score}%`
-                          : "—"}
-                      </p>
-                      <p className="mt-1 text-[10px] font-bold uppercase tracking-wider subtle">Interview score</p>
-                    </div>
-                  </div>
-                  <Link
-                    href={`/results?candidate=${encodeURIComponent(activeRecord.assessment.candidate_id)}`}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-teal-700 px-5 text-sm font-bold text-white hover:bg-teal-800"
-                  >
-                    View final report <ArrowRight size={16} />
-                  </Link>
-                </div>
+                  );
+                })()
               ) : null}
 
               {error && (
