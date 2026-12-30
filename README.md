@@ -248,7 +248,7 @@ cd web && npm run test:e2e:live
 
 ## Security and privacy before release
 
-Read [SECURITY.md](SECURITY.md) and [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
+Read [SECURITY.md](SECURITY.md).
 Use synthetic examples only. This local MVP has no authentication or tenant
 isolation and must not be exposed as a public recruitment service. Keep both
 servers on localhost. Model output is not printed, HTTP errors are generic,

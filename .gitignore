@@ -28,3 +28,22 @@ node_modules/
 /uploads/
 /runtime/
 /evals/private/
+
+# Agentic and local development workflow files
+.kilo/
+.claude/
+.cursor/
+.agent/
+.agents/
+.gemini/
+.windsurf/
+.codex/
+AGENTS.md
+**/AGENTS.md
+CLAUDE.md
+**/CLAUDE.md
+GEMINI.md
+**/GEMINI.md
+IMPLEMENTATION_PLAN.md
+**/IMPLEMENTATION_PLAN.md
+/docs/SECURITY_AUDIT.md
