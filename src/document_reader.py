@@ -49,4 +49,4 @@ def extract_document(*, text: str | None = None, file_bytes: bytes | None = None
         raise ValueError('Extracted text exceeds the processing limit')
     if not content.strip():
         raise ValueError('Document has no extractable text')
-    return content
+    return content.replace('\r\n', '\n').replace('\r', '\n')

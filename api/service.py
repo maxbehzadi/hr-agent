@@ -26,6 +26,7 @@ from api.models import (
     InterviewStateDTO,
     JobProfileDTO,
     JobRequirementDTO,
+    NormalizeWeightsResponse,
     PrepareInterviewResponse,
     TranscriptEntryDTO,
 )
@@ -250,6 +251,15 @@ class WorkflowService:
                 return dto
             except Exception as exc:
                 raise self._translate_exception(exc) from exc
+
+    def normalize_weights(self, weights: dict[str, float]) -> NormalizeWeightsResponse:
+        from src.job_analyzer import normalize_weights as py_normalize_weights
+
+        try:
+            normalized = py_normalize_weights(weights)
+            return NormalizeWeightsResponse(normalized_weights=normalized, total=100.0)
+        except Exception as exc:
+            raise self._translate_exception(exc) from exc
 
     def approve_job(
         self,

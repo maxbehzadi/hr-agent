@@ -1,5 +1,6 @@
 """Thin FastAPI integration layer for the HR Interview Agent educational MVP."""
 
+import logging
 import os
 from typing import Annotated
 
@@ -25,6 +26,8 @@ from api.models import (
     HealthResponse,
     InterviewStateDTO,
     JobProfileDTO,
+    NormalizeWeightsRequest,
+    NormalizeWeightsResponse,
     PrepareInterviewRequest,
     PrepareInterviewResponse,
     SkipQuestionRequest,
@@ -34,6 +37,26 @@ from api.models import (
 from api.service import WorkflowService, sanitize_error_message
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+_logger = logging.getLogger("api.app")
+_SAFE_ERROR_CATEGORIES = (
+    "structured response schema failed",
+    "duplicate requirement",
+    "original_text is not an exact source excerpt",
+    "supporting_evidence is not an exact source excerpt",
+    "supporting_evidence does not mention the skill",
+    "mandatory priority is not explicit",
+    "preferred priority is not explicit",
+    "explicit source priority was not preserved",
+    "instruction-like source text",
+    "skill_name is empty after normalization",
+    "Invalid model output after two retries",
+)
+
+
+def _safe_error_categories(message: str) -> str:
+    lowered = str(message).casefold()
+    matched = [cat for cat in _SAFE_ERROR_CATEGORIES if cat.casefold() in lowered]
+    return ", ".join(matched) if matched else "unspecified validation/provider failure"
 _DEFAULT_CORS_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
@@ -144,11 +167,23 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
         return _error_response(400, "invalid_input", str(exc))
 
     @app.exception_handler(ModelFailureError)
-    async def handle_model_failure(_: Request, exc: ModelFailureError) -> JSONResponse:
+    async def handle_model_failure(request: Request, exc: ModelFailureError) -> JSONResponse:
+        _logger.warning(
+            "502 model_output_error on %s %s categories=[%s]",
+            request.method,
+            request.url.path,
+            _safe_error_categories(str(exc)),
+        )
         return _error_response(502, "model_output_error", str(exc))
 
     @app.exception_handler(BackendUnavailableError)
-    async def handle_backend_unavailable(_: Request, exc: BackendUnavailableError) -> JSONResponse:
+    async def handle_backend_unavailable(request: Request, exc: BackendUnavailableError) -> JSONResponse:
+        _logger.warning(
+            "503 backend_unavailable on %s %s reason=%s",
+            request.method,
+            request.url.path,
+            type(exc).__name__,
+        )
         return _error_response(503, "backend_unavailable", str(exc))
 
     @app.exception_handler(Exception)
@@ -193,6 +228,13 @@ def create_app(service: WorkflowService | None = None) -> FastAPI:
             raise ValueError("Job description text cannot be empty.")
         clean_text = text if (text is not None and text.strip()) else (text if file is None else None)
         return svc.analyze_job(text=clean_text, file_bytes=file_bytes, filename=filename)
+
+    @app.post("/api/jobs/normalize-weights", response_model=NormalizeWeightsResponse)
+    def normalize_job_weights(
+        payload: NormalizeWeightsRequest,
+        svc: ServiceDep,
+    ) -> NormalizeWeightsResponse:
+        return svc.normalize_weights(payload.weights)
 
     @app.post("/api/jobs/{job_id}/approve", response_model=JobProfileDTO)
     def approve_job(

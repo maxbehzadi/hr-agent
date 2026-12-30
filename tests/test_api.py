@@ -749,3 +749,54 @@ def test_real_backend_expiry_and_model_output_errors(tmp_path) -> None:
     assert expired.status_code == 409
     assert expired.json()["code"] == "interview_expired"
 
+
+def test_normalize_weights_endpoint_and_analyze_normalization(tmp_path) -> None:
+    import json
+    from src.backend import Backend
+
+    fake_client = Mock()
+    backend = Backend(fake_client, root=tmp_path)
+    tc = TestClient(create_app(WorkflowService(mode="real", backend=backend)))
+
+    # 1. Endpoint normalizes 3, 3, 4 -> 30, 30, 40
+    res = tc.post("/api/jobs/normalize-weights", json={"weights": {"a": 3, "b": 3, "c": 4}})
+    assert res.status_code == 200, res.text
+    assert res.json() == {"normalized_weights": {"a": 30.0, "b": 30.0, "c": 40.0}, "total": 100.0}
+
+    # 2. Endpoint handles rounding deterministically
+    r_round = tc.post("/api/jobs/normalize-weights", json={"weights": {"a": 1, "b": 1, "c": 1}})
+    assert r_round.status_code == 200
+    assert r_round.json()["normalized_weights"] == {"a": 33.34, "b": 33.33, "c": 33.33}
+
+    # 3. Invalid weights rejected with 400
+    for bad in [{}, {"a": 0, "b": 1}, {"a": -2, "b": 3}]:
+        err = tc.post("/api/jobs/normalize-weights", json={"weights": bad})
+        assert err.status_code == 400
+
+    # 4. analyze_job returns deterministically normalized weights summing to 100
+    fake_client.generate.return_value = json.dumps({
+        "job_title": "Python Engineer",
+        "requirements": [
+            {
+                "original_text": "Python required.",
+                "skill_name": "Python",
+                "required_experience_years": None,
+                "priority": "mandatory",
+                "proposed_weight": 3,
+                "supporting_evidence": "Python required.",
+            },
+            {
+                "original_text": "SQL preferred.",
+                "skill_name": "SQL",
+                "required_experience_years": None,
+                "priority": "preferred",
+                "proposed_weight": 2,
+                "supporting_evidence": "SQL preferred.",
+            },
+        ],
+    })
+    analyzed = tc.post("/api/jobs/analyze", data={"text": "Python required. SQL preferred."})
+    assert analyzed.status_code == 200, analyzed.text
+    reqs = analyzed.json()["requirements"]
+    assert [r["proposed_weight"] for r in reqs] == [60.0, 40.0]
+

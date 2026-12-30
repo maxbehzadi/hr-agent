@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 import re
 
 from pydantic import ValidationError
@@ -34,14 +35,25 @@ _INSTRUCTION_PATTERN = re.compile(
     re.IGNORECASE,
 )
 _MANDATORY_PRIORITY = re.compile(
-    r"\b(mandatory|required|requires|must(?: have)?|needs? to|need to)\b",
+    r"\b(mandatory|required|requires|must(?:[\s-]+have)?|needs? to|need to)\b",
     re.IGNORECASE,
 )
 _PREFERRED_PRIORITY = re.compile(
-    r"\b(preferred|preferably|nice to have|desirable|a plus|bonus)\b",
+    r"\b(preferred|preferably|nice[\s-]+to[\s-]+have|desirable|optional|a plus|bonus)\b",
     re.IGNORECASE,
 )
+_BULLET_LINE = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+")
+_JSON_FENCE = re.compile(r"^\s*```(?:json)?\s*\n?(.*?)\n?\s*```\s*$", re.DOTALL | re.IGNORECASE)
 MAX_JOB_ANALYSIS_ATTEMPTS = 3
+
+
+def _strip_json_fences(raw: str) -> str:
+    match = _JSON_FENCE.match(raw)
+    return match.group(1).strip() if match else raw.strip()
+
+
+def _normalize_spaces(text: str) -> str:
+    return re.sub(r"[ \t]+", " ", text.replace("\r\n", "\n").replace("\r", "\n"))
 def job_analysis_retry_instruction(validation_errors: list[str] | None = None) -> str:
     errors = validation_errors or ["the JSON did not match the required schema"]
     joined = " ".join(errors)
@@ -89,6 +101,7 @@ def validate_job_analysis_result(
     result: JobAnalysisResult, job_description: str
 ) -> list[str]:
     """Check source support and duplicate semantic skill labels."""
+    normalized_source = _normalize_spaces(job_description)
     errors = []
     seen: set[str] = set()
     for index, item in enumerate(result.requirements, start=1):
@@ -96,7 +109,7 @@ def validate_job_analysis_result(
         if skill_key in seen:
             errors.append(f"duplicate requirement: {item.skill_name}")
         seen.add(skill_key)
-        errors.extend(validate_requirement_source(item, job_description, index))
+        errors.extend(validate_requirement_source(item, normalized_source, index))
     return errors
 
 
@@ -116,12 +129,12 @@ def validate_requirement_source(
 ) -> list[str]:
     errors = validate_requirement_evidence(item, job_description, index)
     label = f"requirement {index} ({item.skill_name})"
-    text = item.original_text or ""
+    text = _normalize_spaces(item.original_text or "")
     context = _source_sentence(text, job_description)
-    explicit_mandatory = _MANDATORY_PRIORITY.search(text) is not None
-    explicit_preferred = _PREFERRED_PRIORITY.search(text) is not None
-    explicit_mandatory = explicit_mandatory or _MANDATORY_PRIORITY.search(context) is not None
-    explicit_preferred = explicit_preferred or _PREFERRED_PRIORITY.search(context) is not None
+    header = _source_section_header(text, job_description)
+    combined_context = f"{text}\n{context}\n{header}"
+    explicit_mandatory = _MANDATORY_PRIORITY.search(combined_context) is not None
+    explicit_preferred = _PREFERRED_PRIORITY.search(combined_context) is not None
     if item.priority == "mandatory" and not explicit_mandatory:
         errors.append(f"{label}: mandatory priority is not explicit in the source")
     elif item.priority == "preferred" and not explicit_preferred:
@@ -131,10 +144,36 @@ def validate_requirement_source(
     return errors
 
 
+def _source_section_header(excerpt: str, source: str) -> str:
+    """Return the heading line directly above a contiguous bulleted list section."""
+    if not excerpt:
+        return ""
+    lines = _normalize_spaces(source).splitlines()
+    target_idx: int | None = None
+    for idx, line in enumerate(lines):
+        if excerpt in line and _BULLET_LINE.match(line):
+            target_idx = idx
+            break
+    if target_idx is None:
+        return ""
+    idx = target_idx - 1
+    while idx >= 0 and _BULLET_LINE.match(lines[idx]):
+        idx -= 1
+    # Allow a single blank line between a section heading and the first bullet
+    while idx >= 0 and not lines[idx].strip():
+        idx -= 1
+    if idx < 0:
+        return ""
+    candidate = lines[idx].strip()
+    if candidate.endswith(":") or (len(candidate) <= 60 and not candidate.endswith(".")):
+        return candidate
+    return ""
+
+
 def _source_sentence(excerpt: str, source: str) -> str:
     if not excerpt:
         return ""
-    for sentence in re.split(r"(?<=[.!?])\s+|\n+", source):
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", _normalize_spaces(source)):
         if excerpt in sentence:
             return sentence
     return excerpt
@@ -145,33 +184,106 @@ def validate_requirement_evidence(
 ) -> list[str]:
     label = f"requirement {index} ({item.skill_name})"
     errors = []
+    source_norm = _normalize_spaces(job_description)
+    original_norm = _normalize_spaces(item.original_text or "")
+    evidence_norm = _normalize_spaces(item.supporting_evidence or "")
     if not canonical_skill_name(item.skill_name):
         errors.append(f"{label}: skill_name is empty after normalization")
-    if not item.original_text or item.original_text not in job_description:
+    if not original_norm or original_norm not in source_norm:
         errors.append(f"{label}: original_text is not an exact source excerpt")
-    evidence = item.supporting_evidence
-    if not evidence.strip() or evidence not in job_description:
+    if not evidence_norm.strip() or evidence_norm not in source_norm:
         errors.append(f"{label}: supporting_evidence is not an exact source excerpt")
-    elif not _skill_is_mentioned(item.skill_name, evidence):
+    elif not _skill_is_mentioned(item.skill_name, evidence_norm):
         errors.append(f"{label}: supporting_evidence does not mention the skill")
 
-    if evidence and evidence in job_description:
-        location = job_description.find(evidence)
-        line_start = job_description.rfind("\n", 0, location) + 1
-        line_end = job_description.find("\n", location)
+    if evidence_norm and evidence_norm in source_norm:
+        location = source_norm.find(evidence_norm)
+        line_start = source_norm.rfind("\n", 0, location) + 1
+        line_end = source_norm.find("\n", location)
         if line_end < 0:
-            line_end = len(job_description)
-        source_line = job_description[line_start:line_end]
+            line_end = len(source_norm)
+        source_line = source_norm[line_start:line_end]
         if _INSTRUCTION_PATTERN.search(source_line):
             errors.append(f"{label}: evidence comes from instruction-like source text")
     return errors
 
 
+def normalize_weights(raw_weights: dict[str, float]) -> dict[str, float]:
+    """Normalize positive finite weights to exact hundredths summing to 100."""
+    if not raw_weights:
+        raise ValueError("At least one requirement weight is required.")
+
+    keys = list(raw_weights.keys())
+    decimals: list[Decimal] = []
+    for key in keys:
+        raw = raw_weights[key]
+        if isinstance(raw, bool) or not isinstance(raw, (int, float, Decimal)):
+            raise ValueError(f"Weight for '{key}' must be a finite positive number.")
+        try:
+            dec = raw if isinstance(raw, Decimal) else Decimal(str(raw))
+        except InvalidOperation as error:
+            raise ValueError(f"Weight for '{key}' is not a valid decimal number.") from error
+        if not dec.is_finite() or dec <= 0:
+            raise ValueError(f"Weight for '{key}' must be a finite positive number.")
+        decimals.append(dec)
+
+    total = sum(decimals, Decimal("0"))
+    if total == Decimal("100") and all(
+        dec == dec.quantize(Decimal("0.01")) for dec in decimals
+    ):
+        return {key: float(dec) for key, dec in zip(keys, decimals)}
+
+    if len(keys) > 10000:
+        raise ValueError("Too many requirements to normalize with 0.01 precision.")
+
+    scaled = [dec * Decimal("10000") / total for dec in decimals]
+    floors = [int(val.to_integral_value(rounding=ROUND_FLOOR)) for val in scaled]
+    remainders = [val - Decimal(floor) for val, floor in zip(scaled, floors)]
+    centis = [max(1, floor) for floor in floors]
+    diff = 10000 - sum(centis)
+
+    if diff > 0:
+        order = sorted(range(len(keys)), key=lambda i: (-remainders[i], i))
+        for idx in order[:diff]:
+            centis[idx] += 1
+    elif diff < 0:
+        remaining = -diff
+        while remaining > 0:
+            candidates = [i for i, val in enumerate(centis) if val > 1]
+            candidates.sort(key=lambda i: (remainders[i], -centis[i], i))
+            for idx in candidates:
+                if remaining == 0:
+                    break
+                centis[idx] -= 1
+                remaining -= 1
+
+    normalized = {
+        key: float(Decimal(centis[i]) / Decimal("100")) for i, key in enumerate(keys)
+    }
+    if sum((Decimal(str(v)) for v in normalized.values()), Decimal("0")) != Decimal("100"):
+        raise ValueError("Normalized weights failed exact sum invariant.")
+    return normalized
+
+
+def normalize_requirement_weights(requirements: list) -> list[dict]:
+    """Return requirement dicts with proposed_weight deterministically normalized to 100."""
+    if not requirements:
+        raise ValueError("At least one requirement is required.")
+    dumped = [item.model_dump() if hasattr(item, "model_dump") else dict(item) for item in requirements]
+    raw_map = {str(index): item.get("proposed_weight") for index, item in enumerate(dumped)}
+    normalized_map = normalize_weights(raw_map)
+    return [
+        {**item, "proposed_weight": normalized_map[str(index)]}
+        for index, item in enumerate(dumped)
+    ]
+
+
 def analyze_job(client: OpenAIClient, job_description: str) -> JobProfile:
     """Return a validated draft profile from a job description."""
-    if not job_description.strip():
+    normalized_jd = job_description.replace("\r\n", "\n").replace("\r", "\n")
+    if not normalized_jd.strip():
         raise ValueError("Job description cannot be empty.")
-    analysis_text = sanitize_job_description(job_description)
+    analysis_text = sanitize_job_description(normalized_jd)
     if not analysis_text:
         raise ValueError("Job description contains no analyzable content.")
 
@@ -187,18 +299,19 @@ def analyze_job(client: OpenAIClient, job_description: str) -> JobProfile:
             task += "\n" + job_analysis_retry_instruction(last_errors)
         raw = client.generate(context, task)
         try:
-            result = JobAnalysisResult.model_validate_json(raw)
+            result = JobAnalysisResult.model_validate_json(_strip_json_fences(raw))
         except ValidationError as error:
             last_errors.append("structured response schema failed")
             continue
 
-        validation_errors = validate_job_analysis_result(result, job_description)
+        validation_errors = validate_job_analysis_result(result, normalized_jd)
         if validation_errors:
             last_errors.extend(validation_errors)
             continue
+        normalized_requirements = normalize_requirement_weights(result.requirements)
         return JobProfile(
             job_title=result.job_title,
-            requirements=[item.model_dump() for item in result.requirements],
+            requirements=normalized_requirements,
         )
     raise ValueError(
         "Invalid job analysis response after two retries: "

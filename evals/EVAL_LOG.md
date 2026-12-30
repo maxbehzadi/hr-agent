@@ -553,3 +553,43 @@ Added a focused Gherkin + `pytest-bdd` business acceptance suite:
    - Command: `cd web && npm run test:e2e:live`
    - Result: Passed Setup (`Live backend`), Scenario 1a (live PDF JD analyzed & approved with exact weight `100`, invalid weight disabled Approve), Scenario 1b (live PDF resume assessed & interview auto-prepared), and all 5 live questions rendered & answered (`200 OK`).
    - Evaluation step for `Alex PDF` returned `502 Bad Gateway` (`model_output_error`) on both initial call and the single UI retry attempt (6 attempts total; transcript preserved safely in `interview_completed` with `Retry evaluation` button shown). Together with `EVAL-010`, every real browser flow has been observed passing live against LM Studio across runs, while repeated `502` on 5-answer evaluation reflects stochastic structured-output reliability of local 2B model `gemma-4-e2b-it` rather than a code bug.
+
+## EVAL-012 — Deterministic Draft Weight Normalization & Real JD Hardening (2026-12-30)
+
+Fixed draft job profiles returning unnormalized LLM weights (e.g., `22.50 / 100`)
+and hardened real-world JD analysis (`\r\n` normalization, JSON fence stripping,
+section-header priority inheritance, and safe server-side `502`/`503` category logs).
+
+### Deterministic & frontend verification
+
+- Python suite (`.venv/bin/python -m pytest -q`): **121 passed, 1 skipped** (`@live`)
+  including 17 new weight-normalization tests in `tests/test_weight_normalization.py`,
+  real-JD section-header/fence tests in `tests/test_job_profiles.py`, and
+  `POST /api/jobs/normalize-weights` + `POST /api/jobs/analyze` tests in `tests/test_api.py`.
+- Frontend (`cd web && npm run lint && npm run typecheck && npm test && npm run build`):
+  ESLint **0 errors**, TypeScript **0 errors**, Vitest **7/7 passed**, Next.js build **9/9 routes**.
+
+### Live Job Analyzer evaluation (baseline vs prompt cycle 1)
+
+| Metric | Baseline (`job-analysis-20261230T132237Z.json`, placeholder `1`) | After Cycle 1 (`job-analysis-20261230T132836Z.json`, relative importance) |
+| --- | ---: | ---: |
+| Cases passed | 5/7 (71.4%) | **6/7 (85.7%)** |
+| Structured output valid | 7/7 (100%) | **7/7 (100%)** |
+| Precision | 13/17 (76.5%) | **14/16 (87.5%)** |
+| Recall | 13/15 (86.7%) | **14/15 (93.3%)** |
+| Draft weight total on valid profiles | 100.0 (5/5) | **100.0 (6/6)** |
+| JA-002 raw → normalized weights | `[1, 1, 1]` → `[33.34, 33.33, 33.33]` | **`[4, 3, 2]` → `[44.45, 33.33, 22.22]`** |
+| JA-003 raw → normalized weights | failed priority/evidence | **`[8, 7]` → `[53.33, 46.67]`** |
+
+Both reports are saved under ignored `evals/private/` per the privacy policy.
+
+### Real UI verification (no mock mode, live LM Studio `gemma-4-e2b-it`)
+
+Synthetic JavaScript/TypeScript/React + Tailwind CSS job description submitted
+through the live Next.js UI → FastAPI → `src.backend.Backend` → LM Studio:
+
+1. Immediately after analysis: displayed **`100.00 / 100`** (`JavaScript: 29.03`, `TypeScript: 29.03`, `React: 32.26`, `Tailwind CSS: 9.68`; mandatory core skills weighted markedly higher than preferred Tailwind CSS).
+2. Manual edit (`JavaScript` → `50`): total updated to `120.97 / 100` and `Approve job profile` was disabled.
+3. Clicked `Normalize weights` (backend `POST /api/jobs/normalize-weights`): redistributed proportionally to `JavaScript: 41.33`, `TypeScript: 24`, `React: 26.67`, `Tailwind CSS: 8` (`100.00 / 100`), re-enabling Approve.
+4. Approved job profile → `Approved`.
+5. Assessed synthetic resume (`Maya Demo (Synthetic)`, JS/TS/React matched, Tailwind CSS absent): backend calculated **`92%`** ATS score (`41.33 + 24.00 + 26.67 + 0 = 92.00`).

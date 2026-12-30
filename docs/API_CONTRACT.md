@@ -13,7 +13,11 @@ Invalid, empty, encrypted, or image-only PDFs raise ValueError. UTF-8 decode
 errors are ValueError subclasses. No OCR. `read_document(path)` remains a trusted
 local CLI helper and must never receive paths from a UI.
 
-`Backend.analyze_job(**document) -> JobProfile` returns draft, with Python IDs.
+`Backend.analyze_job(**document) -> JobProfile` returns draft, with Python IDs
+and deterministically normalized `proposed_weight` values summing to exactly
+`100` (two-decimal `Decimal` precision preserving relative importance).
+`POST /api/jobs/normalize-weights` exposes the same deterministic Python
+normalizer for optional manual weight redistribution before approval.
 `Backend.approve_job(profile, *, reviewed_weights: dict[str,float],
 reviewed_priorities: dict[str,str]) -> JobProfile` explicitly approves and saves.
 `Backend.get_job(job_id: str, version: int | None=None) -> JobProfile` requires approved.
@@ -147,7 +151,8 @@ to local development origins (`HR_AGENT_CORS_ORIGINS`, default
 | Method | Path | Input | Response |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | — | `HealthResponse` (`status`, `mode`, `backend_available`, `detail`) |
-| `POST` | `/api/jobs/analyze` | multipart `text` or `file` (`.txt`/`.pdf`, max 10 MB) | `JobProfileDTO` (`draft`) |
+| `POST` | `/api/jobs/analyze` | multipart `text` or `file` (`.txt`/`.pdf`, max 10 MB) | `JobProfileDTO` (`draft`, normalized weights totaling `100`) |
+| `POST` | `/api/jobs/normalize-weights` | JSON `NormalizeWeightsRequest` (`weights`) | `NormalizeWeightsResponse` (`normalized_weights`, `total`) |
 | `POST` | `/api/jobs/{job_id}/approve` | JSON `ApproveJobRequest` (`reviewed_weights`, `reviewed_priorities`, optional edited `requirements`) | `JobProfileDTO` (`approved`) |
 | `GET` | `/api/jobs/{job_id}` | optional query `?version=` | `JobProfileDTO` |
 | `POST` | `/api/candidates/assess` | multipart `job_id`, `profile_version`, `candidate_name`, `synthetic`, `text` or `file` | `CandidateAssessmentDTO` |

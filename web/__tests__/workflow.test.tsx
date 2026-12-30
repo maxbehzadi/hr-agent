@@ -28,6 +28,7 @@ vi.mock("@/services/api", async () => {
     api: {
       health: vi.fn(),
       analyzeJob: vi.fn(),
+      normalizeWeights: vi.fn(),
       approveJob: vi.fn(),
       getJob: vi.fn(),
       assessCandidate: vi.fn(),
@@ -204,7 +205,7 @@ describe("JobDescriptionPage", () => {
     await user.click(screen.getByRole("button", { name: /analyze job description/i }));
 
     expect(await screen.findByText("Python Developer")).toBeInTheDocument();
-    expect(screen.getByTestId("total-weight")).toHaveTextContent("100");
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("100.00");
     const approveBtn = screen.getByRole("button", { name: /approve job profile/i });
     expect(approveBtn).toBeEnabled();
 
@@ -212,19 +213,36 @@ describe("JobDescriptionPage", () => {
     const pythonWeight = screen.getByLabelText(/weight \(python\)/i);
     await user.clear(pythonWeight);
     await user.type(pythonWeight, "50");
-    expect(screen.getByTestId("total-weight")).toHaveTextContent("90");
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("90.00");
     expect(approveBtn).toBeDisabled();
+
+    // Test Normalize weights button delegates to backend
+    vi.mocked(api.normalizeWeights).mockResolvedValue({
+      normalized_weights: { "req-python": 55.56, "req-fastapi": 44.44 },
+      total: 100,
+    });
+    await user.click(screen.getByRole("button", { name: /normalize weights/i }));
+    await waitFor(() => {
+      expect(api.normalizeWeights).toHaveBeenCalledWith({
+        "req-python": 50,
+        "req-fastapi": 40,
+      });
+    });
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("100.00");
+    expect(approveBtn).toBeEnabled();
 
     // Restore weight to 60, add a missing requirement, remove it, and approve
     await user.clear(pythonWeight);
     await user.type(pythonWeight, "60");
+    await user.clear(screen.getByLabelText(/weight \(fastapi\)/i));
+    await user.type(screen.getByLabelText(/weight \(fastapi\)/i), "40");
     await user.type(screen.getByLabelText(/new skill name/i), "Docker");
     await user.type(screen.getByLabelText(/new supporting evidence/i), "Docker containers");
     await user.click(screen.getByRole("button", { name: /^add$/i }));
-    expect(screen.getByTestId("total-weight")).toHaveTextContent("110");
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("110.00");
     expect(approveBtn).toBeDisabled();
     await user.click(screen.getByRole("button", { name: /remove docker/i }));
-    expect(screen.getByTestId("total-weight")).toHaveTextContent("100");
+    expect(screen.getByTestId("total-weight")).toHaveTextContent("100.00");
     expect(approveBtn).toBeEnabled();
     await user.click(approveBtn);
 

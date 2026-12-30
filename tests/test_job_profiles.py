@@ -296,3 +296,41 @@ def test_repository_rejects_invalid_versions(tmp_path, version):
     repository = JobRepository(tmp_path / "jobs")
     with pytest.raises(ValueError, match="positive integer"):
         repository.load("job-123", version)
+
+
+def test_section_header_priority_inherited_for_bullet_lists():
+    jd = (
+        "Position: Python Developer\n\n"
+        "Required Qualifications:\n"
+        "- 3+ years of Python\n"
+        "- Experience with FastAPI\n\n"
+        "Nice to Have:\n"
+        "- Docker basics\n"
+    )
+    fenced = (
+        '```json\n'
+        '{"job_title":"Python Developer","requirements":['
+        '{"original_text":"3+ years of Python","skill_name":"Python","required_experience_years":3,"priority":"mandatory","proposed_weight":40,"supporting_evidence":"3+ years of Python"},'
+        '{"original_text":"Experience with FastAPI","skill_name":"FastAPI","required_experience_years":null,"priority":"mandatory","proposed_weight":40,"supporting_evidence":"Experience with FastAPI"},'
+        '{"original_text":"Docker basics","skill_name":"Docker","required_experience_years":null,"priority":"preferred","proposed_weight":20,"supporting_evidence":"Docker basics"}'
+        ']}\n```'
+    )
+    client = Mock()
+    client.generate.return_value = fenced
+    draft = analyze_job(client, jd.replace("\n", "\r\n"))
+    priorities = {item.skill_name: item.priority for item in draft.requirements}
+    assert priorities == {"Python": "mandatory", "FastAPI": "mandatory", "Docker": "preferred"}
+
+
+def test_backend_generate_validated_strips_markdown_json_fences():
+    from src.backend import generate_validated
+    from pydantic import BaseModel
+
+    class Sample(BaseModel):
+        value: str
+
+    client = Mock()
+    client.generate.return_value = '```json\n{"value":"ok"}\n```'
+    parsed = generate_validated(client, "prompt", {"k": "v"}, Sample)
+    assert parsed.value == "ok"
+    assert client.generate.call_count == 1

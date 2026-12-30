@@ -97,6 +97,19 @@ export const api = {
     });
   },
 
+  normalizeWeights(
+    weights: Record<string, number>,
+  ): Promise<{ normalized_weights: Record<string, number>; total: number }> {
+    return requestJson<{ normalized_weights: Record<string, number>; total: number }>(
+      "/api/jobs/normalize-weights",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ weights }),
+      },
+    );
+  },
+
   approveJob(
     jobId: string,
     payload: {

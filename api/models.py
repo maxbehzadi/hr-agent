@@ -60,6 +60,15 @@ class ApproveJobRequest(BaseModel):
     requirements: list[JobRequirementDTO] | None = None
 
 
+class NormalizeWeightsRequest(BaseModel):
+    weights: dict[str, float]
+
+
+class NormalizeWeightsResponse(BaseModel):
+    normalized_weights: dict[str, float]
+    total: float = 100.0
+
+
 class CandidateRequirementResultDTO(BaseModel):
     requirement_id: str = Field(min_length=1)
     status: EvidenceStatus

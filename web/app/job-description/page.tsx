@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, FileUp, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileUp, Loader2, Plus, Scale, Sparkles, Trash2 } from "lucide-react";
 import { useAppData } from "@/components/app-provider";
 import { PageHeader } from "@/components/page-header";
 import { PriorityBadge, WorkflowStatusBadge } from "@/components/status";
@@ -28,6 +28,7 @@ export default function JobDescriptionPage() {
   const [text, setText] = useState(jobSourceText || "");
   const [file, setFile] = useState<File | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
+  const [normalizing, setNormalizing] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState("");
   const [approvalError, setApprovalError] = useState("");
@@ -82,7 +83,7 @@ export default function JobDescriptionPage() {
     const totalNumber = totalCenti / 100;
     return {
       totalCenti,
-      totalDisplay: Number.isInteger(totalNumber) ? String(totalNumber) : totalNumber.toFixed(2),
+      totalDisplay: totalNumber.toFixed(2),
       hasInvalid,
       isExact100: !hasInvalid && totalCenti === 10000,
     };
@@ -171,6 +172,44 @@ export default function JobDescriptionPage() {
       );
     } finally {
       setAnalyzing(false);
+    }
+  };
+
+  const handleNormalize = async () => {
+    if (!jobProfile || jobProfile.approval_status !== "draft" || !activeReqs.length) return;
+    setApprovalError("");
+    setFeedback("");
+
+    if (weightSummary.hasInvalid) {
+      setApprovalError("Enter a positive numeric weight for every requirement before normalizing.");
+      return;
+    }
+
+    const rawWeights: Record<string, number> = {};
+    for (const req of activeReqs) {
+      rawWeights[req.requirement_id] = Number(weights[req.requirement_id]);
+    }
+
+    setNormalizing(true);
+    try {
+      const result = await api.normalizeWeights(rawWeights);
+      const nextWeights: Record<string, string> = {};
+      for (const req of activeReqs) {
+        const val = result.normalized_weights[req.requirement_id];
+        nextWeights[req.requirement_id] = val.toFixed(2);
+      }
+      setWeights(nextWeights);
+      setFeedback("Weights proportionally normalized to 100.00 by the backend. Review and approve when ready.");
+    } catch (err) {
+      setApprovalError(
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Could not normalize weights.",
+      );
+    } finally {
+      setNormalizing(false);
     }
   };
 
@@ -639,18 +678,33 @@ export default function JobDescriptionPage() {
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 {isDraft ? (
-                  <Button
-                    type="button"
-                    onClick={() => void handleApprove()}
-                    disabled={!weightSummary.isExact100 || approving}
-                  >
-                    {approving ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      <CheckCircle2 size={16} />
-                    )}
-                    {approving ? "Approving…" : "Approve job profile"}
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => void handleNormalize()}
+                      disabled={weightSummary.hasInvalid || normalizing || approving}
+                    >
+                      {normalizing ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Scale size={16} />
+                      )}
+                      {normalizing ? "Normalizing…" : "Normalize weights"}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => void handleApprove()}
+                      disabled={!weightSummary.isExact100 || normalizing || approving}
+                    >
+                      {approving ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <CheckCircle2 size={16} />
+                      )}
+                      {approving ? "Approving…" : "Approve job profile"}
+                    </Button>
+                  </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="inline-flex items-center gap-2 text-sm font-semibold text-teal-700 dark:text-teal-300">

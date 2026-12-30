@@ -1,5 +1,6 @@
 """Callable synthetic hiring simulation, independent of HTTP and model provider."""
 import json
+import re
 from pathlib import Path
 from pydantic import BaseModel, Field
 from src.document_reader import extract_document
@@ -8,9 +9,16 @@ from src.job_repository import JobRepository
 from src.schemas import JobProfile, SkillAssessment
 from src.scoring import score_weighted_resume
 
+_JSON_FENCE = re.compile(r"^\s*```(?:json)?\s*\n?(.*?)\n?\s*```\s*$", re.DOTALL | re.IGNORECASE)
+
 
 class ModelOutputError(ValueError):
     """The provider responded, but no validated result was obtained."""
+
+
+def _strip_json_fences(raw: str) -> str:
+    match = _JSON_FENCE.match(raw)
+    return match.group(1).strip() if match else raw.strip()
 
 
 def generate_validated(client, prompt, payload, schema, validate=lambda value: None):
@@ -25,7 +33,7 @@ def generate_validated(client, prompt, payload, schema, validate=lambda value: N
                                'job_description': json.dumps(source_payload),
                                'resume': payload.get('resume', '')}, task)
         try:
-            value = schema.model_validate_json(raw)
+            value = schema.model_validate_json(_strip_json_fences(raw))
             validate(value)
             return value
         except (ValueError, TypeError) as error:

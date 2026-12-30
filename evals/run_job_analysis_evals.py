@@ -5,6 +5,7 @@ import io
 import json
 from collections import Counter
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -14,8 +15,10 @@ from src.job_analyzer import (
     approve_job_profile,
     canonical_skill_name,
     MAX_JOB_ANALYSIS_ATTEMPTS,
+    normalize_requirement_weights,
     sanitize_job_description,
     job_analysis_retry_instruction,
+    _strip_json_fences,
     validate_job_analysis_result,
     validate_requirement_evidence,
 )
@@ -61,7 +64,7 @@ def evaluate_case(client, case):
                 )
             attempt = {"attempt": attempt_index + 1, "raw_model_text": raw}
             try:
-                candidate = JobAnalysisResult.model_validate_json(raw)
+                candidate = JobAnalysisResult.model_validate_json(_strip_json_fences(raw))
             except ValidationError as error:
                 attempt.update({"structured_output_valid": False, "schema_error": str(error)})
                 attempts.append(attempt)
@@ -152,15 +155,24 @@ def evaluate_case(client, case):
 
         # Invalid semantic outputs are not turned into drafts or approved profiles.
         if not app_errors:
+            normalized_reqs = normalize_requirement_weights(extracted)
             draft = JobProfile(
                 job_title=parsed.job_title,
-                requirements=[item.model_dump() for item in extracted],
+                requirements=normalized_reqs,
             )
+            draft_total = sum(
+                (Decimal(str(item.proposed_weight)) for item in draft.requirements),
+                Decimal("0"),
+            )
+            result["raw_proposed_weights"] = [item.proposed_weight for item in extracted]
+            result["normalized_draft_weights"] = [item.proposed_weight for item in draft.requirements]
+            result["draft_weight_total"] = float(draft_total)
+            if not all(item.proposed_weight > 0 for item in draft.requirements) or draft_total != Decimal("100"):
+                errors.append("normalized draft weights must be positive and total exactly 100")
+
             ids = [item.requirement_id for item in draft.requirements]
-            quotient, remainder = divmod(100, len(ids))
             reviewed_weights = {
-                requirement_id: quotient + (index < remainder)
-                for index, requirement_id in enumerate(ids)
+                item.requirement_id: item.proposed_weight for item in draft.requirements
             }
             reviewed_priorities = {
                 item.requirement_id: item.priority for item in draft.requirements
@@ -170,9 +182,12 @@ def evaluate_case(client, case):
                 reviewed_weights=reviewed_weights,
                 reviewed_priorities=reviewed_priorities,
             )
-            approved_total = sum(item.proposed_weight for item in approved.requirements)
-            result["approved_weight_total"] = approved_total
-            if approved.approval_status != "approved" or approved_total != 100:
+            approved_total = sum(
+                (Decimal(str(item.proposed_weight)) for item in approved.requirements),
+                Decimal("0"),
+            )
+            result["approved_weight_total"] = float(approved_total)
+            if approved.approval_status != "approved" or approved_total != Decimal("100"):
                 errors.append("approved weights did not total exactly 100")
 
         result["semantic_errors"] = list(dict.fromkeys(errors))
