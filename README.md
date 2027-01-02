@@ -6,7 +6,7 @@ HR Agent is a local decision-support prototype. Use fictional candidates and ans
 
 ![HR Agent’s reports interface showing a fictional candidate, separate résumé and interview scores, and a comparison table in clearly labeled mock mode](docs/assets/hr-agent-demo.png)
 
-*Real interface from the UI development branch, entirely fictional data. This screenshot uses deterministic mock responses; its scores are not evidence of model accuracy.*
+*Real interface, entirely fictional data. This screenshot uses deterministic mock responses; its scores are not evidence of model accuracy.*
 
 ## Hiring workflow
 
